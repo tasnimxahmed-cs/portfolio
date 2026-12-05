@@ -1,0 +1,36 @@
+# Identity, links and section copy. Every string comes from docs/content.md.
+name: Tasnim Ahmed
+shortName: Tas
+pronouns: he/him
+role: Full-stack software engineer in NYC.
+tagline: Full-stack software engineer in NYC. I ship production software that real people use, and I beatbox, arrange, and mix a cappella.
+statusChip: Open to New-Grad SWE Roles · NYC
+educationChip: Hunter CS '26
+domain: tasahmed.com
+url: https://tasahmed.com
+email: tasnimxahmed@gmail.com
+resume: /resume.pdf
+headshot:
+  src: /images/headshot.jpg
+  alt: Tasnim Ahmed smiling in a black sweater against a teal backdrop
+links:
+  github: https://github.com/tasnimxahmed-cs
+  linkedin: https://www.linkedin.com/in/tasnimswe
+  youtube: https://www.youtube.com/@fullscoreacappella
+music:
+  title: Beatbox, Arranging, and Mixing
+  action:
+    label: Commission an Arrangement
+    href: /contact?topic=commission
+  stockLine: Scores, demo previews and checkout are on the way.
+  catalogLabel: Full Catalog · Coming Soon
+lab:
+  label: Lab · Coming Soon
+  title: Beatbox Sequencer
+  line: Every sound is my voice. Toggle steps and build a loop.
+contact:
+  label: Contact
+  heading: Let's Build Something.
+  line: I'm looking for new-grad software engineering roles in NYC. Arrangement commissions are welcome too.
+  messageHref: /contact
+  bottomLine: Designed and Built in NYC

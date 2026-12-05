@@ -26,6 +26,9 @@ Dark is the default and the designed hero look. Light follows the system setting
 | `--color-ch2-dim` | `#4A3E22` | `#E6D3AE` | Inactive spectrum bars |
 | `--color-on-ch2` | `#1A1204` | `#FFFFFF` | Text on CH2 fills |
 | `--color-moon` | `#DCE8E4` | `#DCE8E4` | Moon disc |
+| `--color-scope-edge` | `#111B1F` | `#111B1F` | Scope band top and bottom border (always dark) |
+| `--color-scope-axis` | `#16252A` | `#16252A` | Scope center line (always dark) |
+| `--color-moon-dark` | `#121D21` | `#121D21` | Unlit side of the moon disc (always dark) |
 
 Measured contrast (WCAG): muted on bg 7.85:1; text-2 on bg 12.5:1; CH1 on bg 14.8:1; CH2 on bg 11.4:1; light muted 5.4:1; light CH1 5.0:1; light CH2 4.9:1. Any new pair must reach 4.5:1 for text and 3:1 for UI.
 
@@ -78,6 +81,8 @@ Load with `next/font` (self-hosted): Space Grotesk 500/600/700, Inter 400/500/60
 | Sky card | Scope background, radius 16, mono header "Sky Over NYC" with "● Live"; moon SVG 64px drawn for the current phase; phase name (Space Grotesk 20px); "NN% Illuminated" mono; one-line note "Moon phase computed in your browser from the date. No API, no tracking." |
 
 ## 5. Motion (intensity 3 of 5)
+
+- **Curve:** `--ease-out` = `cubic-bezier(0.23, 1, 0.32, 1)` (strong ease-out) for entrances, reveals and press feedback. Never `ease-in` on UI.
 
 - **Scope:** on load the CH1 trace draws left to right (stroke-dashoffset, about 1.2s, ease-out), then holds still. "Tap to Hear" plays the sample and re-runs the draw in sync with playback.
 - **Reveals:** sections fade in and rise 8px, 400ms, 60ms stagger, once per page view.

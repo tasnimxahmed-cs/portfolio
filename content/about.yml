@@ -1,0 +1,15 @@
+heading: Hi, I'm Tas.
+bio: I co-founded Full Score, a 14-member a cappella group in NYC, and built the platform that runs it. I studied CS at Hunter with minors in math and music. On Saturdays I teach AI and game dev to kids; my first job, at 17, was tutoring SHSAT, SAT and AP students.
+facts:
+  - label: Vocal Percussion
+    channel: ch2
+    text: ICCA 2022 Outstanding Vocal Percussionist.
+  - label: Looking Up
+    channel: ch1
+    text: "The moon was my first obsession. Now it's astrophysics and fusion energy: how stars burn, and how we might build one here."
+  - label: Coffee
+    channel: ch1
+    text: AeroPress, Hoffmann method. Iced orange americano.
+  - label: E-Sports
+    channel: ch1
+    text: Peaked Immortal in Valorant (top ~0.6% NA), Grandmaster in Overwatch, Celestial in Marvel Rivals.
