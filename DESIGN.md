@@ -26,6 +26,9 @@ Dark is the default and the designed hero look. Light follows the system setting
 | `--color-ch2-dim` | `#4A3E22` | `#E6D3AE` | Inactive spectrum bars |
 | `--color-on-ch2` | `#1A1204` | `#FFFFFF` | Text on CH2 fills |
 | `--color-moon` | `#DCE8E4` | `#DCE8E4` | Moon disc |
+| `--color-scope-edge` | `#111B1F` | `#111B1F` | Scope band top and bottom border (always dark) |
+| `--color-scope-axis` | `#16252A` | `#16252A` | Scope center line (always dark) |
+| `--color-moon-dark` | `#121D21` | `#121D21` | Unlit side of the moon disc (always dark) |
 
 Measured contrast (WCAG): muted on bg 7.85:1; text-2 on bg 12.5:1; CH1 on bg 14.8:1; CH2 on bg 11.4:1; light muted 5.4:1; light CH1 5.0:1; light CH2 4.9:1. Any new pair must reach 4.5:1 for text and 3:1 for UI.
 

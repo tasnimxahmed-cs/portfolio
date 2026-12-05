@@ -1,3 +1,6 @@
 allowBuilds:
   sharp: false
   unrs-resolver: false
+minimumReleaseAgeExclude:
+  - '@shadcn/registry@0.3.1'
+  - shadcn@4.24.1

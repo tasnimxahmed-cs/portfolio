@@ -1,26 +1,248 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+/* Light theme, except inside always-dark panels (.theme-dark). */
+@custom-variant light {
+  @media (prefers-color-scheme: light) {
+    &:not(:where(.theme-dark, .theme-dark *)) {
+      @slot;
+    }
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/*
+ * Design tokens: DESIGN.md is the source of truth. Dark is the default;
+ * light follows prefers-color-scheme. Add new tokens to DESIGN.md first.
+ */
+@theme {
+  /* §1 Color (dark defaults) */
+  --color-bg: #05080a;
+  --color-bg-band: #081013;
+  --color-surface: #0a1013;
+  --color-surface-2: #0e171b;
+  --color-scope: #060b0d;
+  --color-grid: #0f1a1e;
+  --color-scope-edge: #111b1f;
+  --color-scope-axis: #16252a;
+  --color-border: #172126;
+  --color-border-strong: #2a3a3f;
+  --color-text: #eaf4f1;
+  --color-text-2: #bfd0ca;
+  --color-muted: #93a6a0;
+  --color-ch1: #6ef5c2;
+  --color-ch1-glow: #b9fbe2;
+  --color-on-ch1: #04140e;
+  --color-ch2: #f5b94a;
+  --color-ch2-dim: #4a3e22;
+  --color-on-ch2: #1a1204;
+  --color-moon: #dce8e4;
+  --color-moon-dark: #121d21;
+
+  /* §2 Type scale */
+  --text-display: clamp(56px, 8vw, 112px);
+  --text-display--line-height: 0.92;
+  --text-display--letter-spacing: -0.04em;
+  --text-display--font-weight: 700;
+  --text-h2: 34px;
+  --text-h2--line-height: 1.05;
+  --text-h2--letter-spacing: -0.03em;
+  --text-h2--font-weight: 700;
+  --text-h3-lg: 34px;
+  --text-h3-lg--line-height: 1.1;
+  --text-h3-lg--letter-spacing: -0.02em;
+  --text-h3-lg--font-weight: 600;
+  --text-h3: 28px;
+  --text-h3--line-height: 1.15;
+  --text-h3--letter-spacing: -0.02em;
+  --text-h3--font-weight: 600;
+  --text-stat: 40px;
+  --text-stat--line-height: 1;
+  --text-stat--letter-spacing: -0.02em;
+  --text-stat--font-weight: 700;
+  --text-body-lg: 20px;
+  --text-body-lg--line-height: 1.5;
+  --text-body: 16px;
+  --text-body--line-height: 1.6;
+  --text-small: 15px;
+  --text-small--line-height: 1.5;
+  --text-label: 12px;
+  --text-label--line-height: 1.4;
+  --text-label--letter-spacing: 0.08em;
+
+  /* §3 Shape */
+  --radius-chip: 6px;
+  --radius-readout: 16px;
+  --radius-card: 20px;
+  --radius-photo: 24px;
+
+  /* §5 Motion */
+  --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+@theme inline {
+  --font-display: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+  --font-heading: var(--font-display);
+
+  /* shadcn semantic names, mapped onto DESIGN.md tokens for future components */
+  --color-background: var(--color-bg);
+  --color-foreground: var(--color-text);
+  --color-card: var(--color-surface);
+  --color-card-foreground: var(--color-text);
+  --color-popover: var(--color-surface);
+  --color-popover-foreground: var(--color-text);
+  --color-primary: var(--color-ch1);
+  --color-primary-foreground: var(--color-on-ch1);
+  --color-secondary: var(--color-surface-2);
+  --color-secondary-foreground: var(--color-text);
+  --color-accent: var(--color-surface-2);
+  --color-accent-foreground: var(--color-text);
+  --color-input: var(--color-border-strong);
+  --color-ring: var(--color-ch1);
+  --radius-lg: var(--radius-card);
+  --radius-md: var(--radius-readout);
+  --radius-sm: var(--radius-chip);
+}
+
+@media (min-width: 768px) {
+  :root {
+    --text-h2: 44px;
+    --text-body: 17px;
+  }
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    color-scheme: light;
+    --color-bg: #f6f8f7;
+    --color-bg-band: #eef3f1;
+    --color-surface: #ffffff;
+    --color-surface-2: #e7eeeb;
+    --color-border: #d9e2de;
+    --color-border-strong: #b9c7c1;
+    --color-text: #0b1512;
+    --color-text-2: #33443e;
+    --color-muted: #586a63;
+    --color-ch1: #0e7a57;
+    --color-on-ch1: #ffffff;
+    --color-ch2: #9a5f00;
+    --color-ch2-dim: #e6d3ae;
+    --color-on-ch2: #ffffff;
+  }
+}
+
+/* The scope panel and Sky card are always dark, in both themes. */
+.theme-dark {
+  color-scheme: dark;
+  --color-surface: #0a1013;
+  --color-surface-2: #0e171b;
+  --color-border: #172126;
+  --color-border-strong: #2a3a3f;
+  --color-text: #eaf4f1;
+  --color-text-2: #bfd0ca;
+  --color-muted: #93a6a0;
+  --color-ch1: #6ef5c2;
+  --color-on-ch1: #04140e;
+  --color-ch2: #f5b94a;
+  --color-ch2-dim: #4a3e22;
+  --color-on-ch2: #1a1204;
+}
+
+@utility wrap {
+  width: 100%;
+  max-width: 1200px;
+  margin-inline: auto;
+  padding-inline: 24px;
+  @media (max-width: 399px) {
+    padding-inline: 16px;
+  }
+}
+
+/* Mono channel labels, readouts and chips (DESIGN.md §2 "Label") */
+@utility label {
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  line-height: var(--text-label--line-height);
+  letter-spacing: var(--text-label--letter-spacing);
+  text-transform: uppercase;
+}
+
+@utility section-y {
+  padding-block: 72px;
+  @media (min-width: 768px) {
+    padding-block: 104px;
+  }
+}
+
+@layer base {
+  :root {
+    color-scheme: dark;
+    -webkit-text-size-adjust: 100%;
+  }
+  * {
+    @apply border-border;
+  }
+  html {
+    @apply font-sans;
+    scroll-behavior: smooth;
+    scroll-padding-top: 16px;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-bg text-text text-body antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-display;
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  a {
+    @apply text-ch1;
+    text-decoration: none;
+    transition: color 150ms var(--ease-out-quart);
+  }
+  @media (hover: hover) {
+    a:hover {
+      @apply text-ch1-glow;
+    }
+  }
+  @media (hover: hover) and (prefers-color-scheme: light) {
+    a:hover {
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      color: var(--color-ch1);
+    }
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-ch1);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+  ::selection {
+    background: var(--color-ch1);
+    color: var(--color-on-ch1);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
 }
