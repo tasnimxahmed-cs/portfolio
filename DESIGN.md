@@ -82,6 +82,8 @@ Load with `next/font` (self-hosted): Space Grotesk 500/600/700, Inter 400/500/60
 
 ## 5. Motion (intensity 3 of 5)
 
+- **Curve:** `--ease-out` = `cubic-bezier(0.23, 1, 0.32, 1)` (strong ease-out) for entrances, reveals and press feedback. Never `ease-in` on UI.
+
 - **Scope:** on load the CH1 trace draws left to right (stroke-dashoffset, about 1.2s, ease-out), then holds still. "Tap to Hear" plays the sample and re-runs the draw in sync with playback.
 - **Reveals:** sections fade in and rise 8px, 400ms, 60ms stagger, once per page view.
 - **Hover/press:** 150ms color and 1–2px translate; buttons scale 0.98 on press.

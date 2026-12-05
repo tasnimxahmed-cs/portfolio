@@ -77,7 +77,7 @@
   --radius-photo: 24px;
 
   /* §5 Motion */
-  --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 @theme inline {
@@ -205,8 +205,10 @@
   }
   a {
     @apply text-ch1;
-    text-decoration: none;
-    transition: color 150ms var(--ease-out-quart);
+    text-decoration-line: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+    transition: color 150ms var(--ease-out);
   }
   @media (hover: hover) {
     a:hover {
@@ -244,5 +246,66 @@
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
     }
+  }
+}
+
+/* DESIGN.md §4 Chip */
+@utility chip {
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  line-height: var(--text-label--line-height);
+  background: var(--color-surface-2);
+  border-radius: var(--radius-chip);
+  padding: 5px 10px;
+  color: var(--color-text-2);
+}
+
+/* DESIGN.md §5: the CH1 trace draws left to right once on load, then holds. */
+@keyframes scope-draw {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+.scope-draw {
+  animation: scope-draw 1.2s var(--ease-out) both;
+}
+
+/* DESIGN.md §4 card */
+@utility card {
+  min-width: 0;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  padding: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  @media (max-width: 399px) {
+    padding: 20px;
+  }
+}
+
+/*
+ * DESIGN.md §5 reveals: fade + 8px rise, 400ms, 60ms stagger, once per view.
+ * <RevealObserver> adds .reveal-ready after hydration, having already marked
+ * anything on screen as revealed, so nothing visible is ever hidden.
+ */
+.reveal-ready .reveal {
+  transition:
+    opacity 400ms var(--ease-out),
+    transform 400ms var(--ease-out);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+.reveal-ready .reveal:not(.is-revealed) {
+  opacity: 0;
+  transform: translateY(8px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .reveal-ready .reveal:not(.is-revealed) {
+    opacity: 1;
+    transform: none;
   }
 }

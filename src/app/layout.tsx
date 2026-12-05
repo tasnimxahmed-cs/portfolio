@@ -20,7 +20,15 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={fontVariables}>
-      <body>{children}</body>
+      <body>
+        <a
+          href="#main"
+          className="sr-only rounded-full bg-ch1 px-5 py-3 font-semibold text-on-ch1 focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50"
+        >
+          Skip to Content
+        </a>
+        {children}
+      </body>
     </html>
   );
 }

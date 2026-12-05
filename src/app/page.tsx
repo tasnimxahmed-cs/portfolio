@@ -1,13 +1,27 @@
-import { about, experience, projects, site } from "#content";
+import { About } from "@/components/about";
+import { Lab } from "@/components/lab";
+import { MissionLog } from "@/components/mission-log";
+import { Music } from "@/components/music";
+import { RevealObserver } from "@/components/reveal-observer";
+import { ScopeHero } from "@/components/scope-hero";
+import { SelectedWork } from "@/components/selected-work";
+import { SiteFooter } from "@/components/site-footer";
+import { SiteHeader } from "@/components/site-header";
 
 export default function Home() {
   return (
-    <main className="wrap section-y flex flex-col gap-4">
-      <h1 className="text-display">{site.name}</h1>
-      <p className="text-body-lg text-text-2">{site.tagline}</p>
-      <p className="label text-muted">
-        {projects.length} projects · {experience.length} roles · {about.facts.length} facts
-      </p>
-    </main>
+    <>
+      <SiteHeader />
+      <main id="main">
+        <ScopeHero />
+        <SelectedWork />
+        <MissionLog />
+        <Music />
+        <Lab />
+        <About />
+      </main>
+      <SiteFooter />
+      <RevealObserver />
+    </>
   );
 }
