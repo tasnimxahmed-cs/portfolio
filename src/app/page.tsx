@@ -7,6 +7,7 @@ import { ScopeHero } from "@/components/scope-hero";
 import { SelectedWork } from "@/components/selected-work";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { personJsonLd, safeJson } from "@/lib/seo";
 
 export default function Home() {
   return (
@@ -22,6 +23,7 @@ export default function Home() {
       </main>
       <SiteFooter />
       <RevealObserver />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJson(personJsonLd()) }} />
     </>
   );
 }

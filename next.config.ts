@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 import { PHASE_DEVELOPMENT_SERVER, PHASE_PRODUCTION_BUILD } from "next/constants";
 
+import { securityHeaders } from "./src/lib/security-headers";
+
 const nextConfig: NextConfig = {
   cacheComponents: true,
   devIndicators: false,
@@ -25,5 +27,10 @@ export default async function config(phase: string): Promise<NextConfig> {
     const { build } = await import("velite");
     await build({ watch: isDev, clean: !isDev });
   }
-  return nextConfig;
+  return {
+    ...nextConfig,
+    async headers() {
+      return [{ source: "/:path*", headers: securityHeaders({ dev: isDev }) }];
+    },
+  };
 }

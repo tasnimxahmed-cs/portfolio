@@ -1,12 +1,29 @@
+import { Analytics } from "@vercel/analytics/next";
 import type { Metadata, Viewport } from "next";
+
+import { site } from "#content";
+import { SITE_DESCRIPTION, SITE_TITLE } from "@/lib/seo";
 
 import { fontVariables } from "./fonts";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Tasnim Ahmed",
-  description:
-    "Full-stack software engineer in NYC. I ship production software that real people use, and I beatbox, arrange, and mix a cappella.",
+  metadataBase: new URL(site.url),
+  title: { default: SITE_TITLE, template: `%s · ${site.name}` },
+  description: SITE_DESCRIPTION,
+  authors: [{ name: site.name, url: site.url }],
+  creator: site.name,
+  alternates: { canonical: "/" },
+  openGraph: {
+    type: "website",
+    url: "/",
+    siteName: site.name,
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    locale: "en_US",
+  },
+  twitter: { card: "summary_large_image", title: SITE_TITLE, description: SITE_DESCRIPTION },
+  formatDetection: { telephone: false },
 };
 
 export const viewport: Viewport = {
@@ -28,6 +45,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           Skip to Content
         </a>
         {children}
+        {/* Only on Vercel, where /_vercel/insights exists. */}
+        {process.env.VERCEL ? <Analytics /> : null}
       </body>
     </html>
   );
