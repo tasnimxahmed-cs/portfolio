@@ -20,7 +20,7 @@ export function SiteHeader() {
         className="flex min-h-11 items-center gap-2.5 no-underline font-display text-[17px] font-semibold text-text hover:text-text"
       >
         <LogoMark className="text-ch1" />
-        {site.name}
+        <span translate="no">{site.name}</span>
       </Link>
       <nav aria-label="Main" className="flex flex-wrap items-center gap-0.5 text-small">
         {SITE_LINKS.map((link) => (

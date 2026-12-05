@@ -6,6 +6,9 @@ import { Button } from "@/components/ui/button";
 import type { SampleName } from "@/lib/audio";
 import { setSoundOn } from "@/lib/sound-store";
 
+// Fetch the audio engine on hover or focus, so the first click plays sooner.
+const warmAudio = () => void import("@/lib/audio");
+
 /** Plays the hero sample and re-runs the trace draw in sync with playback. */
 export function TapToHear({ sample, durationMs }: { sample: SampleName; durationMs: number }) {
   const [error, setError] = useState(false);
@@ -29,7 +32,11 @@ export function TapToHear({ sample, durationMs }: { sample: SampleName; duration
   }
 
   return (
-    <Button variant="quiet" onClick={onClick} className="-my-3.5" aria-describedby={error ? "tap-error" : undefined}>
+    <Button
+      variant="quiet"
+      onPointerEnter={warmAudio}
+      onFocus={warmAudio}
+      onClick={onClick} className="-my-3.5" aria-describedby={error ? "tap-error" : undefined}>
       <span aria-hidden="true">▶</span> Tap to Hear
       {error && (
         <span id="tap-error" className="sr-only">

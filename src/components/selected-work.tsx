@@ -42,7 +42,7 @@ function ProjectRow({ project, index }: { project: Project; index: number }) {
           {project.stats.map((stat) => (
             <div key={stat.label} className="flex flex-col-reverse border-l-2 border-ch1 pl-4">
               <dt className="label mt-1 text-muted">{stat.label}</dt>
-              <dd className="font-display text-stat">
+              <dd className="font-display text-stat tabular-nums">
                 <span aria-hidden={stat.long ? true : undefined}>{stat.value}</span>
                 {stat.long && <span className="sr-only">{stat.long}</span>}
               </dd>

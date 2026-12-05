@@ -32,9 +32,9 @@ export function SkyCard() {
           <circle cx="32" cy="32" r="26" fill="var(--color-moon-dark)" stroke="var(--color-border-strong)" />
           {moon && <path d={litPath(moon)} fill="var(--color-moon)" />}
         </svg>
-        <div aria-live="polite">
+        <div>
           <p className="font-display text-[20px] leading-tight font-semibold text-text">{moon?.name ?? "Moon Phase"}</p>
-          <p className="label mt-1.5 text-muted">{moon ? `${moon.percent}% Illuminated` : "Reading the Sky"}</p>
+          <p className="label mt-1.5 text-muted tabular-nums">{moon ? `${moon.percent}% Illuminated` : "Reading the Sky…"}</p>
         </div>
       </div>
       <p className="text-[13px] leading-normal text-muted">

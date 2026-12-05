@@ -92,7 +92,7 @@ export function ScopeHero() {
           <span className="sr-only">, </span>
           <span className="text-ch2">CH2 A Cappella</span>
         </p>
-        <h1 id="hero-name" className="text-display">
+        <h1 id="hero-name" className="text-display" translate="no">
           {site.name}
         </h1>
         <p className="max-w-[620px] text-body-lg text-text-2">{site.tagline}</p>

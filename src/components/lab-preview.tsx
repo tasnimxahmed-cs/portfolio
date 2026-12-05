@@ -4,12 +4,15 @@ import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { describeRow, LOOP_BPM, LOOP_ROWS, STEPS } from "@/lib/loop-pattern";
-import { setSoundOn, subscribeSound } from "@/lib/sound-store";
+import { isSoundOn, setSoundOn, subscribeSound } from "@/lib/sound-store";
 import { cn } from "@/lib/utils";
 
 const STEP_SECONDS = 60 / LOOP_BPM / 4; // sixteenth notes
 const LOOKAHEAD_S = 0.12;
 const TICK_MS = 25;
+
+// Fetch the audio engine on hover or focus, so the first click starts sooner.
+const warmAudio = () => void import("@/lib/audio");
 
 export function LabPreview({ label, title, line }: { label: string; title: string; line: string }) {
   const [playing, setPlaying] = useState(false);
@@ -41,7 +44,7 @@ export function LabPreview({ label, title, line }: { label: string; title: strin
     raf = requestAnimationFrame(draw);
 
     const unsubscribe = subscribeSound(() => {
-      if (localStorage.getItem("sound") !== "on") stopRef.current();
+      if (!isSoundOn()) stopRef.current();
     });
     stopRef.current = () => {
       window.clearInterval(timer);
@@ -65,7 +68,12 @@ export function LabPreview({ label, title, line }: { label: string; title: strin
           </h2>
           <p className="mt-3 max-w-[560px] text-text-2">{line}</p>
         </div>
-        <Button variant="ch2" onClick={() => (playing ? stopRef.current() : void start())}>
+        <Button
+          variant="ch2"
+          onPointerEnter={warmAudio}
+          onFocus={warmAudio}
+          onClick={() => (playing ? stopRef.current() : void start())}
+        >
           <span aria-hidden="true">{playing ? "■" : "▶"}</span> {playing ? "Stop" : "Play Loop"}
         </Button>
       </div>

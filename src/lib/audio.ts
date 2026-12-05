@@ -1,7 +1,7 @@
 // Web Audio engine for the voice samples (DESIGN.md §6).
 // Loaded with a dynamic import on the first click, so it never ships in the
 // initial bundle. Samples decode on first use only; nothing ever autoplays.
-import { subscribeSound } from "@/lib/sound-store";
+import { isSoundOn, subscribeSound } from "@/lib/sound-store";
 
 export type SampleName =
   | "kick"
@@ -26,7 +26,7 @@ function context(): AudioContext {
     master.connect(ctx.destination);
     // Turning sound off silences anything still ringing.
     subscribeSound(() => {
-      if (localStorage.getItem("sound") !== "on") stopAll();
+      if (!isSoundOn()) stopAll();
     });
   }
   if (ctx.state === "suspended") void ctx.resume();

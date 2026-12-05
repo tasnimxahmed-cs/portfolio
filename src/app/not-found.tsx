@@ -32,7 +32,7 @@ export default function NotFound() {
         </div>
         <div className="wrap section-y flex flex-col items-center gap-[22px] text-center">
           <h1 className="text-h2">Page Not Found</h1>
-          <p className="max-w-[520px] text-body-lg text-text-2">There&apos;s nothing at this address. Head back to the home page to see my work.</p>
+          <p className="max-w-[520px] text-body-lg text-text-2">There’s nothing at this address. Head back to the home page to see my work.</p>
           <div className="flex flex-wrap justify-center gap-3">
             <Link href="/" className={buttonVariants()}>
               Back to Home

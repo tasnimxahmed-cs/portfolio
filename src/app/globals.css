@@ -231,6 +231,10 @@
   [role="button"]:not(:disabled) {
     cursor: pointer;
   }
+  a,
+  button {
+    touch-action: manipulation;
+  }
   ::selection {
     background: var(--color-ch1);
     color: var(--color-on-ch1);
