@@ -1,0 +1,18 @@
+# Mission Log, newest first. Matches resume v5 and LinkedIn.
+- order: 1
+  dates: Sep 2026 – Now
+  company: Modern Chinese School
+  title: Software Engineer (Contract)
+  current: true
+- order: 2
+  dates: Jan – Oct 2026
+  company: HuLA
+  title: Software Engineer Intern
+- order: 3
+  dates: Sep 2025 – Mar 2026
+  company: ValueGlance
+  title: Software Engineer Intern
+- order: 4
+  dates: Jun 2023 – Aug 2024
+  company: Semsee
+  title: Software Engineer, Backend Intern

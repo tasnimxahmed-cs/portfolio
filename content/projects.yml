@@ -1,0 +1,64 @@
+# Featured projects in display order, then the "Also" row.
+- slug: full-score
+  kind: featured
+  order: 1
+  title: Full Score A Cappella
+  label: Case Study · In Production
+  summary: Ticketing, member portal, dues ledger and CRM for the 14-member a cappella LLC I co-founded and run.
+  role: Co-Founder & Executive Director (since July 2023)
+  stack: [Next.js, TypeScript, Supabase, Clerk, Stripe]
+  stats:
+    - value: 235+
+      label: Tickets Sold
+    - value: ~$300 → ~$1k
+      label: Net Profit per Concert
+      long: per-concert net profit grew from about $300 to about $1,000
+  links:
+    - label: Read the Case Study
+      href: /work/full-score
+    - label: fullscorenyc.com
+      href: https://www.fullscorenyc.com
+  caseStudy: "TODO: Tas supplies the wallet-name fix and ticketing story details"
+- slug: hula
+  kind: featured
+  order: 2
+  title: HuLA · Hunter Logic App
+  summary: The main course tool for Hunter's Symbolic Logic sections. I built analytics dashboards for 150+ students that flagged about 15% of course materials for revision.
+  role: Software Engineer Intern, Jan – Oct 2026 (two internship terms); still volunteers bug fixes
+  stack: [FastAPI, PostgreSQL, React]
+  meta: [Honorable Mention, OUP Teaching with Technology]
+  links:
+    - label: hunterlogic.org
+      href: https://hunterlogic.org/
+- slug: thurman-plate
+  kind: featured
+  order: 3
+  title: Thurman Plate
+  summary: "A free plate-reverb plugin with Texas BBQ character: 6-tap early reflections, IIR filtering and saturation, with real-time-safe parameter smoothing. Signed Windows and macOS builds ship from CI."
+  stack: [C++, JUCE, GitHub Actions]
+  meta: [Real-Time Audio, Low-Level C++]
+  links:
+    - label: Landing Page
+      href: https://thurman-plate.tasnimxahmed.workers.dev/
+    - label: GitHub
+      href: https://github.com/tasnimxahmed-cs/thurman-plate
+- slug: evenly
+  kind: also
+  order: 4
+  title: Evenly
+  summary: bill splitting with Plaid bank sync
+  stack: [Next.js, Prisma, Clerk]
+  links:
+    - label: GitHub
+      href: https://github.com/tasnimxahmed-cs/evenly
+- slug: stock-dashboard
+  kind: also
+  order: 5
+  title: Stock Dashboard
+  summary: live quotes and charts
+  stack: [React, Chart.js, Finnhub]
+  links:
+    - label: Live
+      href: https://value-glance-stock-dashboard.vercel.app
+    - label: GitHub
+      href: https://github.com/tasnimxahmed-cs/value-glance_stock-dashboard
