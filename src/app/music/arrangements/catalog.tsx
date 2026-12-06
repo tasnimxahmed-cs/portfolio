@@ -1,0 +1,153 @@
+"use client";
+
+import { useDeferredValue, useState } from "react";
+
+// Client-side search, filters and sort over the server-rendered cards. Every
+// filter works on whatever metadata exists; unfilled (TODO) facts never match.
+
+export interface CatalogItem {
+  slug: string;
+  order: number;
+  title: string;
+  artist: string;
+  voicing: string;
+  difficulty: string;
+  solo: boolean;
+  vpPart: boolean;
+  learningTracks: boolean;
+  price: number | undefined;
+  node: React.ReactNode;
+}
+
+const DIFFICULTIES = ["Beginner", "Intermediate", "Advanced"];
+const FEATURES = [
+  { id: "solo", label: "Has a Solo" },
+  { id: "vpPart", label: "Written VP Part" },
+  { id: "learningTracks", label: "Learning Tracks Included" },
+] as const;
+type Feature = (typeof FEATURES)[number]["id"];
+type Sort = "newest" | "title" | "price";
+
+const toggle = <T,>(set: T[], value: T) => (set.includes(value) ? set.filter((v) => v !== value) : [...set, value]);
+
+export function Catalog({ items }: { items: CatalogItem[] }) {
+  const [query, setQuery] = useState("");
+  const [voicings, setVoicings] = useState<string[]>([]);
+  const [levels, setLevels] = useState<string[]>([]);
+  const [features, setFeatures] = useState<Feature[]>([]);
+  const [sort, setSort] = useState<Sort>("newest");
+  const q = useDeferredValue(query.trim().toLowerCase());
+
+  // Voicing only appears once the catalog has more than one (docs/content.md).
+  const allVoicings = [...new Set(items.map((i) => i.voicing))];
+
+  const shown = items
+    .filter(
+      (i) =>
+        (!q || `${i.title} ${i.artist}`.toLowerCase().includes(q)) &&
+        (!voicings.length || voicings.includes(i.voicing)) &&
+        (!levels.length || levels.includes(i.difficulty)) &&
+        features.every((f) => i[f]),
+    )
+    .sort((a, b) =>
+      sort === "title"
+        ? a.title.localeCompare(b.title)
+        : sort === "price"
+          ? (a.price ?? Infinity) - (b.price ?? Infinity) || a.order - b.order
+          : a.order - b.order,
+    );
+
+  const filtered = Boolean(q || voicings.length || levels.length || features.length);
+  const reset = () => {
+    setQuery("");
+    setVoicings([]);
+    setLevels([]);
+    setFeatures([]);
+  };
+
+  return (
+    <section aria-label="Catalog" className="wrap flex flex-wrap items-start gap-8 pb-[72px] md:pb-[88px]">
+      <aside aria-label="Filters" className="flex min-w-0 flex-[1_1_220px] flex-col gap-7">
+        <div className="flex flex-col gap-2">
+          <label htmlFor="catalog-search" className="label text-muted">
+            Search
+          </label>
+          <input
+            id="catalog-search"
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Song or artist"
+            autoComplete="off"
+            className="min-h-12 rounded-[12px] border border-border-strong bg-surface px-3.5 text-[16px] text-text placeholder:text-muted"
+          />
+        </div>
+        {allVoicings.length > 1 ? (
+          <Checks legend="Voicing" options={allVoicings.map((v) => ({ id: v, label: v }))} checked={voicings} onToggle={(v) => setVoicings((s) => toggle(s, v))} />
+        ) : null}
+        <Checks legend="Difficulty" options={DIFFICULTIES.map((d) => ({ id: d, label: d }))} checked={levels} onToggle={(v) => setLevels((s) => toggle(s, v))} />
+        <Checks legend="Features" options={[...FEATURES]} checked={features} onToggle={(v) => setFeatures((s) => toggle(s, v as Feature))} />
+      </aside>
+
+      <div className="flex min-w-0 flex-[4_1_640px] flex-col gap-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p aria-live="polite" className="label text-muted">
+            {shown.length} {shown.length === 1 ? "Arrangement" : "Arrangements"}
+          </p>
+          <label className="label flex items-center gap-2.5 text-muted">
+            Sort
+            <select
+              value={sort}
+              onChange={(e) => setSort(e.target.value as Sort)}
+              className="min-h-11 rounded-[10px] border border-border-strong bg-surface px-3 font-sans text-small tracking-normal text-text normal-case"
+            >
+              <option value="newest">Newest</option>
+              <option value="title">Title A–Z</option>
+              <option value="price">Price</option>
+            </select>
+          </label>
+        </div>
+        {shown.length ? (
+          <ul className="flex flex-col gap-5">
+            {shown.map((i) => (
+              <li key={i.slug}>{i.node}</li>
+            ))}
+          </ul>
+        ) : (
+          <div className="card items-start">
+            <p className="text-text-2">No arrangements match these filters.</p>
+            {filtered ? (
+              <button type="button" onClick={reset} className="inline-flex min-h-11 items-center font-semibold text-ch2 hover:underline">
+                Clear Filters
+              </button>
+            ) : null}
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function Checks({
+  legend,
+  options,
+  checked,
+  onToggle,
+}: {
+  legend: string;
+  options: { id: string; label: string }[];
+  checked: string[];
+  onToggle: (id: string) => void;
+}) {
+  return (
+    <fieldset>
+      <legend className="label mb-1.5 text-muted">{legend}</legend>
+      {options.map((o) => (
+        <label key={o.id} className="flex min-h-11 cursor-pointer items-center gap-2.5 text-small text-text-2">
+          <input type="checkbox" checked={checked.includes(o.id)} onChange={() => onToggle(o.id)} className="size-[18px] accent-ch2" />
+          {o.label}
+        </label>
+      ))}
+    </fieldset>
+  );
+}

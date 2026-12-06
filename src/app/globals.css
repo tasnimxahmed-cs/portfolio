@@ -38,6 +38,7 @@
   --color-on-ch2: #1a1204;
   --color-moon: #dce8e4;
   --color-moon-dark: #121d21;
+  --color-error: #ff8f7a;
 
   /* §2 Type scale */
   --text-display: clamp(56px, 8vw, 112px);
@@ -130,6 +131,7 @@
     --color-ch2: #9a5f00;
     --color-ch2-dim: #e6d3ae;
     --color-on-ch2: #ffffff;
+    --color-error: #b42318;
   }
 }
 

@@ -32,3 +32,15 @@ contact:
   heading: Let's Build Something.
   messageHref: /contact
   bottomLine: Designed and Built in NYC
+contactPage:
+  label: Contact
+  title: Let's Build Something.
+  lead: Hiring for a new-grad engineering role, commissioning an arrangement, or just saying hi. This goes straight to my inbox.
+  legend: What's This About?
+  button: Send Message
+  privacy: I only use your details to reply to you.
+  openTo: Full-stack, backend or frontend. Hunter CS '26, based in Queens.
+  commissions: "Send the song, your group's voicing and your deadline. It's an inquiry, not an order: I'll reply with a timeline and a price before anything is final."
+  success:
+    title: Message Received.
+    line: Thanks. You'll hear back at the email you gave.

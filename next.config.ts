@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 import { PHASE_DEVELOPMENT_SERVER, PHASE_PRODUCTION_BUILD } from "next/constants";
 
-import { securityHeaders } from "./src/lib/security-headers";
+import { contentSecurityPolicy, securityHeaders } from "./src/lib/security-headers";
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
@@ -30,7 +30,14 @@ export default async function config(phase: string): Promise<NextConfig> {
   return {
     ...nextConfig,
     async headers() {
-      return [{ source: "/:path*", headers: securityHeaders({ dev: isDev }) }];
+      return [
+        { source: "/:path*", headers: securityHeaders({ dev: isDev }) },
+        // Later rules win for the same key: only /contact may load Turnstile.
+        {
+          source: "/contact",
+          headers: [{ key: "Content-Security-Policy", value: contentSecurityPolicy({ dev: isDev, turnstile: true }) }],
+        },
+      ];
     },
   };
 }

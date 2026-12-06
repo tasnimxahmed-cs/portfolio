@@ -1,0 +1,108 @@
+---
+slug: full-score
+title: Full Score A Cappella
+label: Case Study · In Production
+lead: "The website and internal platform for the 14-member a cappella group I co-founded: bookings, auditions and ticketing for the public, a portal for members, and an admin console that runs the group's money."
+description: "How I built ticketing, a member portal and the admin console for the 14-member a cappella group I co-founded: 235+ tickets sold, with idempotent Stripe webhooks."
+site:
+  label: Visit fullscorenyc.com
+  href: https://www.fullscorenyc.com
+overview:
+  - { label: Role, value: "Co-Founder, Sole Engineer" }
+  - { label: Timeline, value: "Apr – Nov 2026 · 32 Commits" }
+  - { label: Stack, value: "Next.js 16, TypeScript, Supabase, Clerk, Stripe, Resend" }
+  - { label: Status, value: "● Live at Real Concerts", accent: true }
+hero: "TODO: Screenshot of the ticket page and admin console (fake data only), coming from a separate screenshot pass"
+results:
+  - { value: 235+, label: Tickets Sold }
+  - { value: ~$300 → ~$1k, label: Net Profit per Concert, long: "per-concert net profit grew from about $300 to about $1,000" }
+  - { value: "3", label: Concerts Ticketed, quiet: true }
+next:
+  title: HuLA · Hunter Logic App
+  href: /work#hula
+---
+
+<Section n="01" label="The Problem" title="Tickets Before the Next Concert">
+
+The group needed to sell tickets online before its next show, and I was the only engineer. Our campus venue also requires a guest roster that security checks at the door, so every sale had to land on that list with the right name.
+
+</Section>
+
+<Section n="02" label="What I Built" title="One Platform, Three Audiences">
+
+<BoxGrid>
+  <Box title="Public Site">Bookings, auditions and ticketing, with confirmation and refund emails.</Box>
+  <Box title="Member Portal">Live analytics and gig RSVPs, installable as a PWA with push notifications.</Box>
+  <Box title="Admin Console">Drag-and-drop Kanban CRM, event analytics and QR door check-in from a phone.</Box>
+  <Box title="Finance System">Per-member dues generated into running ledgers, CSV reconciliation, scheduled reminder emails and cash-flow charts.</Box>
+</BoxGrid>
+
+</Section>
+
+<Section n="03" label="How a Ticket Flows" title="From Checkout to the Door">
+
+<Flow label="Ticket purchase" steps={[
+  ["Buyer", "Ticket page + form"],
+  ["Stripe", "Hosted Checkout"],
+  ["Webhook", "Fulfill once (idempotent)", "key"],
+  ["Postgres", "Order + guest roster"],
+  ["Door", "QR check-in"]
+]} />
+
+<Flow label="Refund" refund steps={[
+  ["Refund", "Issued in Stripe's dashboard"],
+  ["charge.refunded", "Soft refund: frees capacity, adjusts revenue, keeps the record"]
+]} />
+
+</Section>
+
+<Section n="04" label="The Hard Part" title="Payments You Can Trust at a Live Event">
+
+Stripe can deliver the same webhook more than once. I made fulfillment idempotent: a unique constraint on the checkout session ID, a check for an existing order, and recovery when the guest-list write fails. Refunds sync back as soft state, so capacity and revenue stay right without deleting the audit trail.
+
+<CodePanel file="fulfill-ticket-order.ts" note="Simplified Sketch">
+
+```ts
+// Webhooks can arrive twice. Fulfill each checkout session once.
+const existing = await findOrderBySession(session.id);
+if (existing) return existing;              // duplicate delivery: no-op
+
+const order = await createOrder(session);   // unique (stripe_session_id)
+await addToGuestRoster(order);              // recovered if this write fails
+```
+
+</CodePanel>
+
+</Section>
+
+<Section n="05" label="What I Cut" title="Small Enough to Ship, Solid Enough to Run">
+
+<Cuts items={[
+  ["A custom payment form", "Stripe's hosted Checkout was safer and faster to ship."],
+  ["Buyer accounts", "Checkout is guest-only."],
+  ["An in-app refund button", "Refunds happen in Stripe's dashboard, and a webhook syncs them back."],
+  ["Several events at once", "The database allows one active event at a time."]
+]} />
+
+</Section>
+
+<Section n="06" label="A Bug I Owned" title="The Wrong Name on the Guest List" channel="ch2">
+
+I first saved the buyer's name from Stripe's checkout data. Apple Pay and Link autofill the payer's name, so tickets bought for friends put the wrong name on the list security checks. Now the name from our own form wins and Stripe's is the fallback.
+
+<Callout>Lesson: test with real payment methods and real scenarios, like buying for someone else, not just test cards.</Callout>
+
+</Section>
+
+<Section n="07" label="Timeline" title="Shipped, Then Iterated After Real Concerts">
+
+<Timeline items={[
+  ["Apr 6, 2026", "First commit"],
+  ["Jun 10", "Events and the Stripe webhook"],
+  ["Aug 17", "PWA and push notifications"],
+  ["Sep 29", "Sales analytics and QR door check-in"],
+  ["Sep 30", "Refund sync and capacity limits"],
+  ["Nov 18–22", "Price preview and the new purchase form"]
+]} />
+
+</Section>

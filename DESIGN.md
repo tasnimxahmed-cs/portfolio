@@ -29,8 +29,9 @@ Dark is the default and the designed hero look. Light follows the system setting
 | `--color-scope-edge` | `#111B1F` | `#111B1F` | Scope band top and bottom border (always dark) |
 | `--color-scope-axis` | `#16252A` | `#16252A` | Scope center line (always dark) |
 | `--color-moon-dark` | `#121D21` | `#121D21` | Unlit side of the moon disc (always dark) |
+| `--color-error` | `#FF8F7A` | `#B42318` | Form field errors and their border |
 
-Measured contrast (WCAG): muted on bg 7.85:1; text-2 on bg 12.5:1; CH1 on bg 14.8:1; CH2 on bg 11.4:1; light muted 5.4:1; light CH1 5.0:1; light CH2 4.9:1. Any new pair must reach 4.5:1 for text and 3:1 for UI.
+Measured contrast (WCAG): muted on bg 7.85:1; text-2 on bg 12.5:1; CH1 on bg 14.8:1; CH2 on bg 11.4:1; light muted 5.4:1; light CH1 5.0:1; light CH2 4.9:1; error on bg 9.0:1, light error 6.1:1. Any new pair must reach 4.5:1 for text and 3:1 for UI.
 
 Rules: never put CH1 and CH2 side by side as the only difference between two states (they differ in hue more than lightness). Channel color always comes with a label ("CH1 Software", "CH2 A Cappella").
 
@@ -78,6 +79,7 @@ Load with `next/font` (self-hosted): Space Grotesk 500/600/700, Inter 400/500/60
 | Sequencer | Rows of 16 steps, 30px tall, radius 6; on = CH2; beat-start columns slightly lighter; row labels mono 112px wide; "▶ Play Loop" CH2 button. Keyboard: arrow keys move, Space toggles; each step is a button with `aria-pressed` and an accessible name ("Throat kick, step 5"). |
 | About | Headshot (`/images/headshot.jpg`, 4:5, radius 24, max 400px wide) beside "Hi, I'm Tas.", the bio and a 2×2 fact list (mono label in channel color plus one line). Fact order: Vocal Percussion, Looking Up, Coffee, E-Sports. |
 | Footer | Compact, shared on every page (`docs/design/Foot.dc.html`). Row 1: "Let's Build Something." (Space Grotesk 28px), email (CH1, 20px), links "Send a Message →", "GitHub ↗", "LinkedIn ↗", "YouTube ↗"; right side: inline moon (52px SVG) with mono "Tonight's Moon / Waning Crescent · 13%". Row 2 (hairline above, mono 12px): "© [year] Tasnim Ahmed · Designed and Built in NYC" and, right, "Licenses", "Privacy" and the "Motion: Full/Calm" toggle. No big contact block and no Sky card. |
+| Form field | Label 14px/500 text-2 above; input 16px, bg background, 1px border-strong, radius 12, min-height 48px, padding 12px 14px; "(Optional)" in muted 400. Errors: error border plus a 14px error line below, linked with `aria-describedby`; focus moves to the first invalid field. |
 | Moon readout | Inline in the footer only (replaces the Sky card). Phase name and % lit computed client-side (§7); a neutral placeholder renders on the server. |
 
 ## 5. Motion

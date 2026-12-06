@@ -4,7 +4,8 @@ import { site } from "#content";
 
 export default function robots(): MetadataRoute.Robots {
   return {
-    rules: { userAgent: "*", allow: "/" },
+    // Order pages are private links (and /orders/demo is a design preview).
+    rules: { userAgent: "*", allow: "/", disallow: "/orders/" },
     sitemap: `${site.url}/sitemap.xml`,
     host: site.url,
   };

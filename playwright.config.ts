@@ -34,5 +34,7 @@ export default defineConfig({
     port: PORT,
     reuseExistingServer: !process.env.CI,
     timeout: 60_000,
+    // The contact form skips sending mail in tests (refused in production).
+    env: { CONTACT_TRANSPORT: "log" },
   },
 });
