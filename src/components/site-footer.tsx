@@ -2,11 +2,10 @@ import { cacheLife } from "next/cache";
 import Link from "next/link";
 
 import { site } from "#content";
-import { SITE_LINKS } from "@/components/site-header";
-import { SkyCard } from "@/components/sky-card";
-import { buttonVariants } from "@/components/ui/button";
+import { MoonReadout } from "@/components/moon-readout";
+import { MotionToggle } from "@/components/motion-toggle";
 
-// Cached so the page stays pre-rendered; refreshes daily, so the year rolls over on its own.
+// Cached so every page stays pre-rendered; refreshes daily, so the year rolls over on its own.
 async function CurrentYear() {
   "use cache";
   cacheLife("days");
@@ -19,55 +18,50 @@ const ELSEWHERE = [
   { label: "YouTube", href: site.links.youtube },
 ];
 
-const columnLink = "flex min-h-11 items-center text-text-2 no-underline hover:text-text";
+const rowLink = "inline-flex min-h-11 items-center";
 
+/** Compact footer on every page (docs/design/Foot.dc.html). */
 export function SiteFooter() {
   return (
-    <footer id="contact" className="border-t bg-bg-band">
-      <div className="wrap flex flex-wrap gap-x-16 gap-y-12 pt-18 pb-16 md:pt-22">
-        <div className="flex min-w-0 flex-[3_1_440px] flex-col gap-[18px]">
-          <p className="label text-ch1">{site.contact.label}</p>
-          <h2 className="text-h2 leading-none">{site.contact.heading}</h2>
-          <p className="max-w-[520px] text-text-2">{site.contact.line}</p>
-          <a href={`mailto:${site.email}`} className="inline-flex min-h-11 items-center self-start font-display text-[24px] break-all">
+    <footer className="border-t">
+      <div className="wrap flex flex-wrap items-center justify-between gap-8 pt-12 pb-10">
+        <div className="flex min-w-0 flex-col gap-2.5">
+          <p className="font-display text-[28px] leading-tight font-semibold tracking-[-0.02em]">{site.contact.heading}</p>
+          <a href={`mailto:${site.email}`} className={`${rowLink} self-start text-[20px] break-all`}>
             {site.email}
           </a>
-          <div className="flex flex-wrap gap-3">
-            <a href={site.contact.messageHref} className={buttonVariants()}>
-              Send a Message
-            </a>
-            <a href={site.resume} className={buttonVariants({ variant: "secondary" })}>
-              Resume
-            </a>
-          </div>
+          <ul className="flex flex-wrap gap-x-5 gap-y-1 text-small">
+            <li>
+              <Link href={site.contact.messageHref} className={rowLink}>
+                Send a Message&nbsp;<span aria-hidden="true">→</span>
+              </Link>
+            </li>
+            {ELSEWHERE.map((link) => (
+              <li key={link.href}>
+                <a href={link.href} className={`${rowLink} text-text-2 hover:text-text`}>
+                  {link.label}&nbsp;<span aria-hidden="true">↗</span>
+                </a>
+              </li>
+            ))}
+          </ul>
         </div>
-        <nav aria-labelledby="footer-site" className="flex flex-[1_1_140px] flex-col">
-          <h2 id="footer-site" className="label mb-2 font-mono text-muted">
-            Site
-          </h2>
-          {SITE_LINKS.map((link) => (
-            <Link key={link.href} href={link.href} className={columnLink}>
-              {link.label}
-            </Link>
-          ))}
-        </nav>
-        <nav aria-labelledby="footer-elsewhere" className="flex flex-[1_1_140px] flex-col">
-          <h2 id="footer-elsewhere" className="label mb-2 font-mono text-muted">
-            Elsewhere
-          </h2>
-          {ELSEWHERE.map((link) => (
-            <a key={link.href} href={link.href} className={columnLink}>
-              {link.label}&nbsp;<span aria-hidden="true">↗</span>
-            </a>
-          ))}
-        </nav>
-        <SkyCard />
+        <MoonReadout />
       </div>
-      <div className="wrap label flex flex-wrap justify-between gap-3 border-t pt-5 pb-7 text-muted">
-        <span>
-          © <CurrentYear /> {site.name}
-        </span>
-        <span>{site.contact.bottomLine}</span>
+      <div className="border-t border-scope-edge light:border-border">
+        <div className="wrap label flex flex-wrap items-center justify-between gap-3 pt-4 pb-6 text-muted">
+          <span>
+            © <CurrentYear /> {site.name} · {site.contact.bottomLine}
+          </span>
+          <span className="flex flex-wrap items-center gap-2">
+            <Link href="/licenses" className={`${rowLink} px-1.5 text-muted hover:text-text`}>
+              Licenses
+            </Link>
+            <Link href="/privacy" className={`${rowLink} px-1.5 text-muted hover:text-text`}>
+              Privacy
+            </Link>
+            <MotionToggle />
+          </span>
+        </div>
       </div>
     </footer>
   );

@@ -55,7 +55,11 @@ export function Music() {
 
         <div className="reveal card flex-[1_1_420px]">
           <h3 className="label font-mono text-ch2">Latest Release</h3>
-          <SpotifyEmbed title={latest.title} subtitle={latest.subtitle} embedUrl={latest.spotifyEmbed} />
+          <div>
+            <p className="font-display text-[22px] leading-tight font-medium">{latest.title}</p>
+            <p className="mt-1 text-small text-muted">{latest.subtitle}</p>
+          </div>
+          <SpotifyEmbed title={latest.title} embedUrl={latest.spotifyEmbed} />
           <p className="text-text-2">{latest.line}</p>
           <a href={latest.youtube} className="inline-flex min-h-11 items-center gap-1 self-start text-small text-ch2 hover:text-ch2">
             Watch on YouTube <span aria-hidden="true">↗</span>

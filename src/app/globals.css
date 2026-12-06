@@ -239,13 +239,28 @@
     background: var(--color-ch1);
     color: var(--color-on-ch1);
   }
+  /*
+   * Calm (DESIGN.md §9.1): "Motion: Calm", or reduced motion with no explicit
+   * choice. Nothing moves; colour changes still happen, instantly.
+   */
+  html[data-motion="calm"] {
+    scroll-behavior: auto;
+  }
+  html[data-motion="calm"] *,
+  html[data-motion="calm"] *::before,
+  html[data-motion="calm"] *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  /* Before the inline script runs (or without JS), follow the system setting. */
   @media (prefers-reduced-motion: reduce) {
-    html {
+    html:not([data-motion]) {
       scroll-behavior: auto;
     }
-    *,
-    *::before,
-    *::after {
+    html:not([data-motion]) *,
+    html:not([data-motion]) *::before,
+    html:not([data-motion]) *::after {
       animation-duration: 0.01ms !important;
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
@@ -307,9 +322,22 @@
   opacity: 0;
   transform: translateY(8px);
 }
-@media (prefers-reduced-motion: reduce) {
-  .reveal-ready .reveal:not(.is-revealed) {
-    opacity: 1;
-    transform: none;
-  }
+html[data-motion="calm"].reveal-ready .reveal:not(.is-revealed) {
+  opacity: 1;
+  transform: none;
+}
+
+/* DESIGN.md §9.2: the live canvas cross-fades with the static traces over 300 ms. */
+.scope-static,
+.scope-live-canvas {
+  transition: opacity 300ms var(--ease-out);
+}
+.scope-live-canvas {
+  opacity: 0;
+}
+.scope-root[data-live] .scope-live-canvas {
+  opacity: 1;
+}
+.scope-root[data-live] .scope-static {
+  opacity: 0;
 }

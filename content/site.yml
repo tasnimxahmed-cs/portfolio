@@ -29,8 +29,6 @@ lab:
   title: Beatbox Sequencer
   line: Every sound is my voice. Toggle steps and build a loop.
 contact:
-  label: Contact
   heading: Let's Build Something.
-  line: I'm looking for new-grad software engineering roles in NYC. Arrangement commissions are welcome too.
   messageHref: /contact
   bottomLine: Designed and Built in NYC

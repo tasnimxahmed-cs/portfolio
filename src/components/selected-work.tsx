@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import { projects, type Project } from "#content";
 import { SectionHeader } from "@/components/section-header";
 import { SmartLink } from "@/components/smart-link";
@@ -66,7 +68,18 @@ function ProjectRow({ project, index }: { project: Project; index: number }) {
 export function SelectedWork() {
   return (
     <section id="work" aria-labelledby="work-title" className="wrap pb-18 md:pb-26">
-      <SectionHeader id="work-title" label="CH1 · Software" labelClassName="text-ch1" title="Selected Work" className="pb-8" />
+      <SectionHeader
+        id="work-title"
+        label="CH1 · Software"
+        labelClassName="text-ch1"
+        title="Selected Work"
+        className="pb-8"
+        action={
+          <Link href="/work" className="inline-flex min-h-11 items-center text-small">
+            All Projects&nbsp;<span aria-hidden="true">→</span>
+          </Link>
+        }
+      />
       {featured.map((project, i) => (
         <ProjectRow key={project.slug} project={project} index={i} />
       ))}

@@ -2,12 +2,14 @@
 
 import { useEffect } from "react";
 
+import { isCalm } from "@/lib/motion-store";
+
 const STAGGER_MS = 60;
 
 /** Reveals `.reveal` elements as they scroll into view (DESIGN.md §5). Renders nothing. */
 export function RevealObserver() {
   useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || !("IntersectionObserver" in window)) return;
+    if (isCalm() || !("IntersectionObserver" in window)) return;
 
     const root = document.documentElement;
     const pending = [...document.querySelectorAll<HTMLElement>(".reveal")].filter((el) => {

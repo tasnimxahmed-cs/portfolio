@@ -2,6 +2,9 @@ import { Analytics } from "@vercel/analytics/next";
 import type { Metadata, Viewport } from "next";
 
 import { site } from "#content";
+import { SiteFooter } from "@/components/site-footer";
+import { SiteHeader } from "@/components/site-header";
+import { MOTION_SCRIPT } from "@/lib/motion-script";
 import { SITE_DESCRIPTION, SITE_TITLE } from "@/lib/seo";
 
 import { fontVariables } from "./fonts";
@@ -36,15 +39,19 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={fontVariables}>
+    <html lang="en" className={fontVariables} suppressHydrationWarning>
       <body>
+        {/* Sets data-motion before first paint, so Calm never flashes motion. */}
+        <script dangerouslySetInnerHTML={{ __html: MOTION_SCRIPT }} />
         <a
           href="#main"
           className="sr-only rounded-full bg-ch1 px-5 py-3 font-semibold text-on-ch1 focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50"
         >
           Skip to Content
         </a>
+        <SiteHeader />
         {children}
+        <SiteFooter />
         {/* Only on Vercel, where /_vercel/insights exists. */}
         {process.env.VERCEL ? <Analytics /> : null}
       </body>

@@ -2,8 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { site } from "#content";
-import { SiteFooter } from "@/components/site-footer";
-import { SiteHeader } from "@/components/site-header";
 import { buttonVariants } from "@/components/ui/button";
 
 export const metadata: Metadata = {
@@ -14,7 +12,6 @@ export const metadata: Metadata = {
 export default function NotFound() {
   return (
     <>
-      <SiteHeader />
       <main id="main">
         <div className="theme-dark relative border-y border-scope-edge bg-scope" aria-hidden="true">
           <svg viewBox="0 0 1200 160" preserveAspectRatio="none" className="block h-[clamp(120px,16vw,200px)] w-full">
@@ -43,7 +40,6 @@ export default function NotFound() {
           </div>
         </div>
       </main>
-      <SiteFooter />
     </>
   );
 }

@@ -33,9 +33,7 @@ const site = defineCollection({
     }),
     lab: s.object({ label: s.string(), title: s.string(), line: s.string() }),
     contact: s.object({
-      label: s.string(),
       heading: s.string(),
-      line: s.string(),
       messageHref: href,
       bottomLine: s.string(),
     }),
