@@ -72,8 +72,16 @@ test.describe("/work filters", () => {
     await expect(page.getByText("1 Project", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Data and Finance" }).click();
     await expect(titles).toHaveText(["HuLA · Hunter Logic App", "Evenly", "Stock Dashboard"]);
+    await expect(page).toHaveURL(/\/work\?filter=data$/);
     await page.getByRole("button", { name: "All", exact: true }).click();
     await expect(titles).toHaveCount(5);
+    await expect(page).toHaveURL(/\/work$/);
+  });
+
+  test("opens with the filter from the URL", async ({ page }) => {
+    await page.goto("/work?filter=audio");
+    await expect(page.getByRole("button", { name: "Audio and C++" })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator("main article h2")).toHaveText(["Thurman Plate"]);
   });
 });
 
@@ -98,8 +106,10 @@ test.describe("arrangements", () => {
     await page.getByLabel("Search").fill("bee gees");
     await expect(cards).toHaveCount(1);
     await expect(cards.first()).toContainText("How Deep Is Your Love");
-    await page.getByLabel("Search").fill("");
-    await page.getByLabel("Advanced").check();
+    // Options that match nothing say (0) and can't be picked.
+    await expect(page.getByLabel(/^Advanced/)).toBeDisabled();
+    await expect(page.getByLabel(/^Advanced/)).not.toBeChecked();
+    await page.getByLabel("Search").fill("no such song");
     await expect(page.getByText("No arrangements match these filters.")).toBeVisible();
     await page.getByRole("button", { name: "Clear Filters" }).click();
     await expect(cards).toHaveCount(3);

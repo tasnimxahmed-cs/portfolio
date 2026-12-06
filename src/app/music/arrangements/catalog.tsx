@@ -2,8 +2,12 @@
 
 import { useDeferredValue, useState } from "react";
 
+import { cn } from "@/lib/utils";
+
 // Client-side search, filters and sort over the server-rendered cards. Every
 // filter works on whatever metadata exists; unfilled (TODO) facts never match.
+// Each option shows how many arrangements it matches, and an option that
+// matches none is disabled, so no single click leads to an empty list.
 
 export interface CatalogItem {
   slug: string;
@@ -85,10 +89,25 @@ export function Catalog({ items }: { items: CatalogItem[] }) {
           />
         </div>
         {allVoicings.length > 1 ? (
-          <Checks legend="Voicing" options={allVoicings.map((v) => ({ id: v, label: v }))} checked={voicings} onToggle={(v) => setVoicings((s) => toggle(s, v))} />
+          <Checks
+            legend="Voicing"
+            options={allVoicings.map((v) => ({ id: v, label: v, count: items.filter((i) => i.voicing === v).length }))}
+            checked={voicings}
+            onToggle={(v) => setVoicings((s) => toggle(s, v))}
+          />
         ) : null}
-        <Checks legend="Difficulty" options={DIFFICULTIES.map((d) => ({ id: d, label: d }))} checked={levels} onToggle={(v) => setLevels((s) => toggle(s, v))} />
-        <Checks legend="Features" options={[...FEATURES]} checked={features} onToggle={(v) => setFeatures((s) => toggle(s, v as Feature))} />
+        <Checks
+          legend="Difficulty"
+          options={DIFFICULTIES.map((d) => ({ id: d, label: d, count: items.filter((i) => i.difficulty === d).length }))}
+          checked={levels}
+          onToggle={(v) => setLevels((s) => toggle(s, v))}
+        />
+        <Checks
+          legend="Features"
+          options={FEATURES.map((f) => ({ ...f, count: items.filter((i) => i[f.id]).length }))}
+          checked={features}
+          onToggle={(v) => setFeatures((s) => toggle(s, v as Feature))}
+        />
       </aside>
 
       <div className="flex min-w-0 flex-[4_1_640px] flex-col gap-5">
@@ -137,19 +156,37 @@ function Checks({
   onToggle,
 }: {
   legend: string;
-  options: { id: string; label: string }[];
+  options: { id: string; label: string; count: number }[];
   checked: string[];
   onToggle: (id: string) => void;
 }) {
   return (
     <fieldset>
       <legend className="label mb-1.5 text-muted">{legend}</legend>
-      {options.map((o) => (
-        <label key={o.id} className="flex min-h-11 cursor-pointer items-center gap-2.5 text-small text-text-2">
-          <input type="checkbox" checked={checked.includes(o.id)} onChange={() => onToggle(o.id)} className="size-[18px] accent-ch2" />
-          {o.label}
-        </label>
-      ))}
+      {options.map((o) => {
+        const on = checked.includes(o.id);
+        // Never disable a checked box, or it couldn't be unchecked.
+        const empty = o.count === 0 && !on;
+        return (
+          <label
+            key={o.id}
+            className={cn(
+              "flex min-h-11 items-center gap-2.5 text-small text-text-2",
+              empty ? "cursor-not-allowed text-muted" : "cursor-pointer",
+            )}
+          >
+            <input
+              type="checkbox"
+              checked={on}
+              disabled={empty}
+              onChange={() => onToggle(o.id)}
+              className="size-[18px] accent-ch2 disabled:opacity-50"
+            />
+            {o.label}
+            <span className="font-mono text-[13px] text-muted tabular-nums">({o.count})</span>
+          </label>
+        );
+      })}
     </fieldset>
   );
 }

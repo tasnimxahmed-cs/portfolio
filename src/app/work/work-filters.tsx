@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useSyncExternalStore } from "react";
 
 import { cn } from "@/lib/utils";
 
@@ -12,6 +12,36 @@ const FILTERS: { id: Category | "all"; label: string }[] = [
   { id: "data", label: "Data and Finance" },
   { id: "audio", label: "Audio and C++" },
 ];
+
+type Filter = Category | "all";
+
+// The filter lives in the URL (?filter=audio), so a filtered view can be
+// shared or bookmarked. The prerendered page shows All; the URL's filter
+// applies right after hydration.
+const listeners = new Set<() => void>();
+
+function subscribe(onChange: () => void) {
+  listeners.add(onChange);
+  window.addEventListener("popstate", onChange);
+  return () => {
+    listeners.delete(onChange);
+    window.removeEventListener("popstate", onChange);
+  };
+}
+
+function readFilter(): Filter {
+  const value = new URLSearchParams(window.location.search).get("filter");
+  return FILTERS.find((f) => f.id === value)?.id ?? "all";
+}
+
+function setFilter(filter: Filter) {
+  const params = new URLSearchParams(window.location.search);
+  if (filter === "all") params.delete("filter");
+  else params.set("filter", filter);
+  const query = params.toString();
+  window.history.replaceState(null, "", `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`);
+  for (const onChange of listeners) onChange();
+}
 
 export const segmentClass = cn(
   "inline-flex min-h-11 items-center rounded-full border border-border-strong px-[18px] text-small font-semibold text-text",
@@ -30,7 +60,7 @@ export function WorkBrowser({
   intro: React.ReactNode;
   cards: { id: string; categories: Category[]; node: React.ReactNode }[];
 }) {
-  const [filter, setFilter] = useState<Category | "all">("all");
+  const filter = useSyncExternalStore(subscribe, readFilter, () => "all" as const);
   const shown = filter === "all" ? cards : cards.filter((c) => c.categories.includes(filter));
   return (
     <>
