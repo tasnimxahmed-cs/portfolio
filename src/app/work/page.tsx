@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { type Project, projects } from "#content";
+import { PageTransition } from "@/components/page-transition";
 import { SmartLink } from "@/components/smart-link";
 import { cn } from "@/lib/utils";
 import { signature } from "@/lib/waves";
@@ -73,23 +74,25 @@ function Card({ project, index }: { project: Project; index: number }) {
 
 export default function WorkPage() {
   return (
-    <main id="main">
-      <WorkBrowser
-        intro={
-          <div className="flex max-w-[680px] flex-col gap-4">
-            <p className="label text-ch1">CH1 · Software</p>
-            <h1 id="work-title" className="font-display text-[clamp(44px,6vw,76px)] leading-[0.95] font-bold tracking-[-0.04em]">
-              All Projects
-            </h1>
-            <p className="text-body-lg text-text-2">{LEAD}</p>
-          </div>
-        }
-        cards={ordered.map((project, i) => ({
-          id: project.slug,
-          categories: project.work.categories,
-          node: <Card project={project} index={i} />,
-        }))}
-      />
-    </main>
+    <PageTransition>
+      <main id="main">
+        <WorkBrowser
+          intro={
+            <div className="flex max-w-[680px] flex-col gap-4">
+              <p className="label text-ch1">CH1 · Software</p>
+              <h1 id="work-title" className="font-display text-[clamp(44px,6vw,76px)] leading-[0.95] font-bold tracking-[-0.04em]">
+                All Projects
+              </h1>
+              <p className="text-body-lg text-text-2">{LEAD}</p>
+            </div>
+          }
+          cards={ordered.map((project, i) => ({
+            id: project.slug,
+            categories: project.work.categories,
+            node: <Card project={project} index={i} />,
+          }))}
+        />
+      </main>
+    </PageTransition>
   );
 }

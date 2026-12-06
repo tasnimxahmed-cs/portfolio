@@ -2,6 +2,7 @@ import { Analytics } from "@vercel/analytics/next";
 import type { Metadata, Viewport } from "next";
 
 import { site } from "#content";
+import { ExperienceLoader } from "@/components/experience-loader";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { MOTION_SCRIPT } from "@/lib/motion-script";
@@ -52,6 +53,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <SiteHeader />
         {children}
         <SiteFooter />
+        {/* DESIGN.md §9: every effect loads after first paint, never under Calm. */}
+        <ExperienceLoader />
         {/* Only on Vercel, where /_vercel/insights exists. */}
         {process.env.VERCEL ? <Analytics /> : null}
       </body>

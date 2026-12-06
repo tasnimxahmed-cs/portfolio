@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { type Arrangement, arrangementsPage as page } from "#content";
+import { PageTransition } from "@/components/page-transition";
 import { Fact, isTodo, Todo } from "@/components/todo";
 import { buttonVariants } from "@/components/ui/button";
 import { coverBars, demoWave, sortedArrangements, voicingLabel } from "@/lib/arrangements";
@@ -91,50 +92,52 @@ export default function ArrangementsPage() {
   }));
 
   return (
-    <main id="main">
-      <section className="wrap flex flex-wrap items-end justify-between gap-6 pt-14 pb-10 md:pt-20">
-        <div className="flex max-w-[720px] flex-col gap-4">
-          <nav aria-label="Breadcrumb" className="label text-muted">
-            <ol className="flex flex-wrap gap-x-2">
-              <li>Music</li>
-              <li aria-hidden="true">/</li>
-              <li aria-current="page" className="text-text">
-                Arrangements
-              </li>
-            </ol>
-          </nav>
-          <p className="label text-ch2">{page.label}</p>
-          <h1 className="font-display text-[clamp(44px,6vw,76px)] leading-[0.95] font-bold tracking-[-0.04em]">{page.title}</h1>
-          <p className="text-body-lg text-text-2">{page.lead}</p>
-        </div>
-        <Link href={page.commission.href} className={buttonVariants({ variant: "secondary" }, "border-ch2 text-ch2 hover:border-ch2 hover:text-ch2")}>
-          {page.commission.label} <span aria-hidden="true">→</span>
-        </Link>
-      </section>
-
-      <Catalog items={items} />
-
-      <section aria-labelledby="how-buying" className="border-y bg-bg-band">
-        <div className="wrap flex flex-col gap-7 py-[72px] md:py-20">
-          <div>
-            <p className="label mb-2.5 text-ch2">{page.howBuying.label}</p>
-            <h2 id="how-buying" className="text-h2">
-              {page.howBuying.title}
-            </h2>
+    <PageTransition>
+      <main id="main">
+        <section className="wrap flex flex-wrap items-end justify-between gap-6 pt-14 pb-10 md:pt-20">
+          <div className="flex max-w-[720px] flex-col gap-4">
+            <nav aria-label="Breadcrumb" className="label text-muted">
+              <ol className="flex flex-wrap gap-x-2">
+                <li>Music</li>
+                <li aria-hidden="true">/</li>
+                <li aria-current="page" className="text-text">
+                  Arrangements
+                </li>
+              </ol>
+            </nav>
+            <p className="label text-ch2">{page.label}</p>
+            <h1 className="font-display text-[clamp(44px,6vw,76px)] leading-[0.95] font-bold tracking-[-0.04em]">{page.title}</h1>
+            <p className="text-body-lg text-text-2">{page.lead}</p>
           </div>
-          <ol className="grid grid-cols-[repeat(auto-fit,minmax(230px,1fr))] gap-5">
-            {page.howBuying.steps.map((step, i) => (
-              <li key={step.label} className={cn("border-t-2 pt-4", i === 0 ? "border-ch2" : "border-border-strong")}>
-                <p className={cn("label", i === 0 ? "text-ch2" : "text-muted")}>
-                  {String(i + 1).padStart(2, "0")} · {step.label}
-                </p>
-                <h3 className="mt-2.5 mb-1.5 font-display text-[20px] font-semibold">{step.title}</h3>
-                <p className="text-small text-text-2">{isTodo(step.text) ? <Todo>{step.text}</Todo> : step.text}</p>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </section>
-    </main>
+          <Link href={page.commission.href} className={buttonVariants({ variant: "secondary" }, "border-ch2 text-ch2 hover:border-ch2 hover:text-ch2")}>
+            {page.commission.label} <span aria-hidden="true">→</span>
+          </Link>
+        </section>
+
+        <Catalog items={items} />
+
+        <section aria-labelledby="how-buying" className="border-y bg-bg-band">
+          <div className="wrap flex flex-col gap-7 py-[72px] md:py-20">
+            <div>
+              <p className="label mb-2.5 text-ch2">{page.howBuying.label}</p>
+              <h2 id="how-buying" className="text-h2">
+                {page.howBuying.title}
+              </h2>
+            </div>
+            <ol className="grid grid-cols-[repeat(auto-fit,minmax(230px,1fr))] gap-5">
+              {page.howBuying.steps.map((step, i) => (
+                <li key={step.label} className={cn("border-t-2 pt-4", i === 0 ? "border-ch2" : "border-border-strong")}>
+                  <p className={cn("label", i === 0 ? "text-ch2" : "text-muted")}>
+                    {String(i + 1).padStart(2, "0")} · {step.label}
+                  </p>
+                  <h3 className="mt-2.5 mb-1.5 font-display text-[20px] font-semibold">{step.title}</h3>
+                  <p className="text-small text-text-2">{isTodo(step.text) ? <Todo>{step.text}</Todo> : step.text}</p>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+      </main>
+    </PageTransition>
   );
 }

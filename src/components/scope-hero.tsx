@@ -40,10 +40,23 @@ export function ScopeHero() {
               <feGaussianBlur stdDeviation="6" />
             </filter>
           </defs>
-          <rect width={W} height={H} fill="url(#scope-grid)" />
+          {/* Taller than the box so parallax (DESIGN.md §9.2) never shows an edge. */}
+          <rect className="scope-grid" y={-H} width={W} height={H * 3} fill="url(#scope-grid)" />
           <line x1="0" y1={MID} x2={W} y2={MID} stroke="var(--color-scope-axis)" />
-          <g className="scope-static">
+          {/* Boot sequence only (first home visit per session): a bright line grows from the center. */}
+          <line
+            className="scope-boot-line"
+            x1="0"
+            y1={MID}
+            x2={W}
+            y2={MID}
+            stroke="var(--color-ch1-glow)"
+            strokeWidth="1.5"
+            vectorEffect="non-scaling-stroke"
+          />
+          <g className="scope-static scope-traces">
             <path
+              className="scope-ch2"
               d={ch2Path}
               fill="none"
               stroke="var(--color-ch2)"
@@ -51,7 +64,7 @@ export function ScopeHero() {
               opacity="0.6"
               vectorEffect="non-scaling-stroke"
             />
-            <g id="scope-ch1" className="scope-draw">
+            <g id="scope-ch1" className="scope-ch1">
               <path
                 d={ch1Path}
                 fill="none"
@@ -96,7 +109,7 @@ export function ScopeHero() {
           <li className="chip text-ch1">● {site.statusChip}</li>
         </ul>
         <div className="mt-2 flex flex-wrap justify-center gap-3">
-          <a href="#work" className={buttonVariants()}>
+          <a href="#work" data-magnetic="" className={buttonVariants()}>
             See My Work
           </a>
           <a href={site.resume} className={buttonVariants({ variant: "secondary" })}>

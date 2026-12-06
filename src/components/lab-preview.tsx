@@ -49,7 +49,7 @@ export function LabPreview({ label, title, line }: { label: string; title: strin
         </Button>
       </div>
 
-      <div tabIndex={0} role="region" aria-label="Loop Pattern" className="reveal card gap-2.5 overflow-x-auto p-6">
+      <div tabIndex={0} role="region" aria-label="Loop Pattern" className="card gap-2.5 overflow-x-auto p-6">
         <div role="img" aria-label={`Loop pattern at ${LOOP_BPM} BPM: ${LOOP_ROWS.map(describeRow).join("; ")}.`} className="flex flex-col gap-2.5">
           {LOOP_ROWS.map((row) => (
             <div key={row.name} className="flex min-w-[640px] items-center gap-1.5" aria-hidden="true">

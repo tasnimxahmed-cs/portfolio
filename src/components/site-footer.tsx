@@ -53,6 +53,10 @@ export function SiteFooter() {
             © <CurrentYear /> {site.name} · {site.contact.bottomLine}
           </span>
           <span className="flex flex-wrap items-center gap-2">
+            {/* Shown by the sound module once sound is on (DESIGN.md §9.6). */}
+            <span data-keys-hint hidden className="px-1.5 text-ch2">
+              Press 1–8
+            </span>
             <Link href="/licenses" className={`${rowLink} px-1.5 text-muted hover:text-text`}>
               Licenses
             </Link>

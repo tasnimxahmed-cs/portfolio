@@ -26,7 +26,7 @@ function Section({
         {n} · {label}
       </p>
       <div className="flex min-w-0 flex-[3_1_620px] flex-col gap-[18px] text-[18px] leading-[1.65] text-text-2">
-        <h2 id={id} className="mt-2 text-[34px] leading-[1.1] font-bold tracking-[-0.03em] text-text">
+        <h2 id={id} data-decode="" className="mt-2 text-[34px] leading-[1.1] font-bold tracking-[-0.03em] text-text">
           {title}
         </h2>
         {children}

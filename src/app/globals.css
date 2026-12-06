@@ -281,19 +281,6 @@
   color: var(--color-text-2);
 }
 
-/* DESIGN.md §5: the CH1 trace draws left to right once on load, then holds. */
-@keyframes scope-draw {
-  from {
-    clip-path: inset(0 100% 0 0);
-  }
-  to {
-    clip-path: inset(0 0 0 0);
-  }
-}
-.scope-draw {
-  animation: scope-draw 1.2s var(--ease-out) both;
-}
-
 /* DESIGN.md §4 card */
 @utility card {
   min-width: 0;
@@ -309,26 +296,6 @@
   }
 }
 
-/*
- * DESIGN.md §5 reveals: fade + 8px rise, 400ms, 60ms stagger, once per view.
- * <RevealObserver> adds .reveal-ready after hydration, having already marked
- * anything on screen as revealed, so nothing visible is ever hidden.
- */
-.reveal-ready .reveal {
-  transition:
-    opacity 400ms var(--ease-out),
-    transform 400ms var(--ease-out);
-  transition-delay: var(--reveal-delay, 0ms);
-}
-.reveal-ready .reveal:not(.is-revealed) {
-  opacity: 0;
-  transform: translateY(8px);
-}
-html[data-motion="calm"].reveal-ready .reveal:not(.is-revealed) {
-  opacity: 1;
-  transform: none;
-}
-
 /* DESIGN.md §9.2: the live canvas cross-fades with the static traces over 300 ms. */
 .scope-static,
 .scope-live-canvas {
@@ -342,4 +309,244 @@ html[data-motion="calm"].reveal-ready .reveal:not(.is-revealed) {
 }
 .scope-root[data-live] .scope-static {
   opacity: 0;
+}
+
+/*
+ * DESIGN.md §9 Experience Layer. Everything here is either gated on
+ * html[data-motion="full"] (set before paint) or harmless when still; JS
+ * effects live in src/lib/experience/ and never load under Calm.
+ */
+
+/* §9.2 Boot: first home visit per session only (html[data-boot], see motion-script.ts).
+   Line grows 280 ms → graticule fades 200 ms → CH1 draws 900 ms → CH2 150 ms later. ≤ 1.4 s.
+   The traces' x only ever increases, so a left-to-right clip reads as the stroke drawing. */
+.scope-boot-line {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+html[data-boot] .scope-boot-line {
+  animation:
+    boot-line-grow 280ms var(--ease-out) both,
+    boot-fade-out 300ms ease-out 380ms forwards;
+}
+html[data-boot] .scope-grid {
+  animation: boot-fade-in 200ms ease-out 180ms both;
+}
+html[data-boot] .scope-ch1 {
+  animation: boot-draw 900ms var(--ease-out) 330ms both;
+}
+html[data-boot] .scope-ch2 {
+  animation: boot-draw 900ms var(--ease-out) 480ms both;
+}
+@keyframes boot-line-grow {
+  from {
+    opacity: 1;
+    transform: scaleX(0);
+  }
+  to {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+}
+@keyframes boot-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes boot-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes boot-draw {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+/* §9.4 Pulse: --pulse (0–1) is written to :root only while audio plays. */
+@property --pulse {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+html[data-pulsing] .logo-mark {
+  filter: drop-shadow(0 0 calc(var(--pulse) * 8px) var(--color-ch1));
+}
+html[data-pulsing] .scope-root {
+  border-color: color-mix(in oklab, var(--color-ch1) calc(var(--pulse) * 100%), var(--color-scope-edge));
+}
+html[data-pulsing] .sound-pill[aria-pressed="true"] {
+  box-shadow: 0 0 0 calc(var(--pulse) * 4px) color-mix(in oklab, var(--color-ch1) 40%, transparent);
+}
+
+/* §9.5 Heading decode: the scramble is an aria-hidden overlay over the real text. */
+[data-decode] {
+  position: relative;
+}
+[data-decode].is-decoding {
+  color: transparent;
+}
+.decode-overlay {
+  position: absolute;
+  inset: 0;
+  color: var(--color-text);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+/* §9.5 Mission log rules draw left to right (rules.ts staggers --rule-delay). */
+.log-rule::before {
+  content: "";
+  transform-origin: left;
+  transition: transform 400ms var(--ease-out) var(--rule-delay, 0ms);
+}
+.log-rule[data-rule="pending"]::before {
+  transform: scaleX(0);
+}
+
+/* §9.5 Project rows: the outlined number fills (200 ms), and the signature sweeps in (600 ms). */
+.project-num {
+  transition: color 200ms var(--ease-out);
+}
+.project-sig {
+  opacity: 0.14;
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 600ms var(--ease-out);
+}
+.project-row:focus-within .project-num {
+  color: var(--color-ch1);
+}
+.project-row:focus-within .project-sig {
+  clip-path: inset(0 0 0 0);
+}
+@media (hover: hover) {
+  .project-row:hover .project-num {
+    color: var(--color-ch1);
+  }
+  .project-row:hover .project-sig {
+    clip-path: inset(0 0 0 0);
+  }
+}
+html[data-motion="calm"] .project-sig {
+  display: none;
+}
+
+/* §9.5 Links: on hover the underline becomes a small sine wave. */
+@media (hover: hover) and (pointer: fine) {
+  html[data-motion="full"] a:not([class*="no-underline"]):hover {
+    text-decoration-style: wavy;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+  }
+}
+
+/* §9.3 Signal thread (≥ 1280px, home) and the progress hairline below that. */
+.signal-thread {
+  position: absolute;
+  z-index: 0;
+  pointer-events: none;
+  overflow: visible;
+}
+.signal-thread-base {
+  stroke: var(--color-border);
+  stroke-width: 1;
+}
+.signal-thread-live {
+  stroke-width: 1;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+.signal-node-dot {
+  fill: var(--color-bg);
+  stroke: var(--color-border-strong);
+  stroke-width: 1;
+  transition:
+    fill 200ms ease-out,
+    stroke 200ms ease-out;
+}
+.signal-node-ring {
+  fill: none;
+  stroke: transparent;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.signal-node-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  fill: var(--color-muted);
+  text-anchor: start;
+}
+.signal-node.is-lit .signal-node-dot {
+  fill: var(--color-ch1);
+  stroke: var(--color-ch1);
+}
+.signal-node.is-lit[data-channel="ch2"] .signal-node-dot {
+  fill: var(--color-ch2);
+  stroke: var(--color-ch2);
+}
+html[data-motion="full"] .signal-node.is-lit .signal-node-ring {
+  stroke: var(--color-ch1);
+  animation: node-pulse 700ms var(--ease-out) both;
+}
+html[data-motion="full"] .signal-node.is-lit[data-channel="ch2"] .signal-node-ring {
+  stroke: var(--color-ch2);
+}
+@keyframes node-pulse {
+  from {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(3.5);
+  }
+}
+.signal-hairline {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 60;
+  height: 2px;
+  transform-origin: left;
+  transform: scaleX(0);
+  background: var(--color-ch1);
+  pointer-events: none;
+  transition: background-color 300ms ease-out;
+}
+.signal-hairline[data-channel="ch2"] {
+  background: var(--color-ch2);
+}
+
+/* §9.5 Page transitions: a 250 ms horizontal scanline wipe between routes ("channel switch"). */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+::view-transition-old(.channel-switch) {
+  animation: none;
+}
+::view-transition-new(.channel-switch) {
+  animation: channel-wipe 250ms var(--ease-out) both;
+}
+@keyframes channel-wipe {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+html[data-motion="calm"]::view-transition-group(*),
+html[data-motion="calm"]::view-transition-old(*),
+html[data-motion="calm"]::view-transition-new(*) {
+  animation: none !important;
 }

@@ -9,8 +9,8 @@ test.describe("home page", () => {
   });
 
   test("has no axe violations (WCAG 2.2 AA)", async ({ page }) => {
-    // Reveal everything first, so contrast is checked on the final state.
-    await page.evaluate(() => document.querySelectorAll(".reveal").forEach((n) => n.classList.add("is-revealed")));
+    // Let any heading decode finish, so contrast is checked on the final state.
+    await expect(page.locator(".is-decoding")).toHaveCount(0);
     const results = await new AxeBuilder({ page }).withTags(WCAG).analyze();
     expect(results.violations.map((v) => `${v.id}: ${v.nodes.length} node(s)`)).toEqual([]);
   });
