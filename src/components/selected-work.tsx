@@ -1,7 +1,10 @@
+import Link from "next/link";
+
 import { projects, type Project } from "#content";
 import { SectionHeader } from "@/components/section-header";
 import { SmartLink } from "@/components/smart-link";
 import { cn } from "@/lib/utils";
+import { signature } from "@/lib/waves";
 
 const featured = projects.filter((p) => p.kind === "featured").sort((a, b) => a.order - b.order);
 const also = projects.filter((p) => p.kind === "also").sort((a, b) => a.order - b.order);
@@ -9,10 +12,23 @@ const also = projects.filter((p) => p.kind === "also").sort((a, b) => a.order - 
 function ProjectRow({ project, index }: { project: Project; index: number }) {
   const lead = index === 0;
   return (
-    <article className="reveal flex flex-wrap gap-x-10 gap-y-6 border-t py-10" aria-labelledby={`project-${project.slug}`}>
+    <article
+      className="project-row group relative isolate flex flex-wrap gap-x-10 gap-y-6 border-t py-10"
+      aria-labelledby={`project-${project.slug}`}
+    >
+      {/* Faint waveform signature that sweeps in behind the row on hover/focus (DESIGN.md §9.5). */}
+      <svg aria-hidden="true" viewBox="0 0 520 120" preserveAspectRatio="none" className="project-sig absolute inset-x-0 top-1/2 -z-10 h-[120px] w-full -translate-y-1/2">
+        <path
+          d={signature(project.work.signature.kind, project.work.signature.seed)}
+          fill="none"
+          strokeWidth="1.5"
+          vectorEffect="non-scaling-stroke"
+          className={project.work.channel === "ch2" ? "stroke-ch2" : "stroke-ch1"}
+        />
+      </svg>
       <p
         aria-hidden="true"
-        className="flex-[0_0_96px] font-display text-[64px] leading-none font-bold text-transparent [-webkit-text-stroke:1.5px_var(--color-ch1)]"
+        className="project-num flex-[0_0_96px] font-display text-[64px] leading-none font-bold text-transparent [-webkit-text-stroke:1.5px_var(--color-ch1)]"
       >
         {String(index + 1).padStart(2, "0")}
       </p>
@@ -43,8 +59,10 @@ function ProjectRow({ project, index }: { project: Project; index: number }) {
             <div key={stat.label} className="flex flex-col-reverse border-l-2 border-ch1 pl-4">
               <dt className="label mt-1 text-muted">{stat.label}</dt>
               <dd className="font-display text-stat tabular-nums">
-                <span aria-hidden={stat.long ? true : undefined}>{stat.value}</span>
-                {stat.long && <span className="sr-only">{stat.long}</span>}
+                <span aria-hidden="true" data-countup="">
+                  {stat.value}
+                </span>
+                <span className="sr-only">{stat.long ?? stat.value}</span>
               </dd>
             </div>
           ))}
@@ -65,12 +83,23 @@ function ProjectRow({ project, index }: { project: Project; index: number }) {
 
 export function SelectedWork() {
   return (
-    <section id="work" aria-labelledby="work-title" className="wrap pb-18 md:pb-26">
-      <SectionHeader id="work-title" label="CH1 · Software" labelClassName="text-ch1" title="Selected Work" className="pb-8" />
+    <section id="work" aria-labelledby="work-title" data-thread="CH1 · Work" data-channel="ch1" className="wrap pb-18 md:pb-26">
+      <SectionHeader
+        id="work-title"
+        label="CH1 · Software"
+        labelClassName="text-ch1"
+        title="Selected Work"
+        className="pb-8"
+        action={
+          <Link href="/work" className="inline-flex min-h-11 items-center text-small">
+            All Projects&nbsp;<span aria-hidden="true">→</span>
+          </Link>
+        }
+      />
       {featured.map((project, i) => (
         <ProjectRow key={project.slug} project={project} index={i} />
       ))}
-      <div className="reveal flex flex-wrap items-center gap-x-10 gap-y-2 border-y py-6">
+      <div className="flex flex-wrap items-center gap-x-10 gap-y-2 border-y py-6">
         <p className="label flex-[0_0_96px] text-muted">Also</p>
         <p className="flex-[1_1_420px] text-text-2">
           {also.map((project, i) => (

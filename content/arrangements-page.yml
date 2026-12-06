@@ -1,0 +1,47 @@
+# Copy for /music/arrangements and /music/arrangements/[slug] (docs/content.md "Arrangements").
+label: CH2 · A Cappella
+title: Stock Arrangements
+lead: Arrangements for a cappella groups. Every listing has a free preview with sample score pages and a demo snippet. Buy once and the full package lands in your inbox.
+commission:
+  label: Commission a Custom Arrangement
+  href: /contact?topic=commission
+# Tas's default voicing (confirmed Dec 5). A song can override it with its own list.
+defaultVoicing:
+  - { part: Solo, abbr: Solo, divisi: false }
+  - { part: Soprano, abbr: S, divisi: true }
+  - { part: Mezzo, abbr: Mz, divisi: true }
+  - { part: Alto, abbr: A, divisi: true }
+  - { part: Tenor, abbr: T, divisi: true }
+  - { part: Baritone, abbr: Bar, divisi: false }
+  - { part: Bass, abbr: B, divisi: false }
+  - { part: VP (vocal percussion), abbr: VP, divisi: false }
+howBuying:
+  label: How Buying Works
+  title: Preview Free. Buy Once. Rehearse Tonight.
+  steps:
+    - { label: Preview, title: "Hear It, Read It", text: "Sample score pages and a demo snippet, free on every listing." }
+    - { label: Checkout, title: Pay Securely, text: "Stripe's secure checkout. Card, Apple Pay or Google Pay. No account needed." }
+    - { label: Delivery, title: Straight to Your Inbox, text: "An email with your order link: full score, full demo and learning tracks for every part." }
+    - { label: License, title: For Your Group, text: "TODO: license summary from Tas" }
+purchase:
+  label: Full Package
+  button: Checkout Coming Soon
+  notify:
+    label: Get Notified or Ask a Question
+    href: /contact?topic=commission
+  included:
+    - Full score (PDF)
+    - Full demo recording
+    - Learning tracks for every part
+    - Instant email delivery and an order page to re-download
+  secure: Secure Checkout by Stripe
+  license: "TODO: license summary from Tas"
+faq:
+  - q: How do I get my files?
+    a: Right after checkout you get an email with a link to your order page. Download links are generated fresh each time, so you can come back any time and get them again.
+  - q: Who can use it?
+    a: "TODO: license terms from Tas"
+  - q: Can we record it or post a performance video?
+    a: "TODO: Tas confirms; recording a cover usually needs separate licenses"
+  - q: What if something's wrong with my files?
+    a: "TODO: refund and support policy from Tas"

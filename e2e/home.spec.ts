@@ -9,8 +9,8 @@ test.describe("home page", () => {
   });
 
   test("has no axe violations (WCAG 2.2 AA)", async ({ page }) => {
-    // Reveal everything first, so contrast is checked on the final state.
-    await page.evaluate(() => document.querySelectorAll(".reveal").forEach((n) => n.classList.add("is-revealed")));
+    // Let any heading decode finish, so contrast is checked on the final state.
+    await expect(page.locator(".is-decoding")).toHaveCount(0);
     const results = await new AxeBuilder({ page }).withTags(WCAG).analyze();
     expect(results.violations.map((v) => `${v.id}: ${v.nodes.length} node(s)`)).toEqual([]);
   });
@@ -50,7 +50,7 @@ test.describe("home page", () => {
     await expect(page.getByRole("button", { name: "Sound On" })).toBeVisible();
   });
 
-  test("loads no third-party code or audio before a click", async ({ page }) => {
+  test("loads no third-party code or audio on first paint", async ({ page }) => {
     const external: string[] = [];
     page.on("request", (r) => {
       const url = new URL(r.url());
@@ -58,18 +58,73 @@ test.describe("home page", () => {
       if (url.hostname !== "localhost" || url.pathname.startsWith("/audio/")) external.push(r.url());
     });
     await page.reload();
-    await page.mouse.wheel(0, 10_000);
-    // Deterministic settle (networkidle is flaky under parallel load): lazy images done, then 750 ms.
-    await page.waitForFunction(() => [...document.images].every((img) => img.complete));
+    // Deterministic settle (networkidle is flaky under parallel load): images done, then 750 ms.
+    await page.waitForFunction(() => [...document.images].every((img) => img.complete || img.loading === "lazy"));
     await page.waitForTimeout(750);
     expect(external, `unexpected requests: ${external.join(", ")}`).toEqual([]);
     await expect(page.locator("iframe")).toHaveCount(0);
   });
 
-  test("swaps in the Spotify player only after a click", async ({ page }) => {
-    await page.getByRole("button", { name: "Play Falling with Full Score on Spotify" }).click();
+  test("mounts the Spotify player as the card scrolls near, without a click", async ({ page }) => {
+    await expect(page.locator("iframe")).toHaveCount(0);
+    const slot = page.getByText("Loads Itself as You Scroll Near").locator("..");
+    await slot.scrollIntoViewIfNeeded();
+    const before = await slot.boundingBox();
     const frame = page.locator("iframe[title='Spotify player: Falling with Full Score']");
     await expect(frame).toHaveAttribute("src", "https://open.spotify.com/embed/album/3DZ9IbIAfWmvgeXRtnjklT");
+    // The player fills the skeleton's slot, which keeps its size: no layout shift.
+    const after = await slot.boundingBox();
+    expect(Math.round(after!.height)).toBe(152);
+    expect(after!.height).toBeCloseTo(before!.height, 1);
+  });
+
+  test("plays the hero pads and toggles the beat", async ({ page }) => {
+    const audio: string[] = [];
+    page.on("request", (r) => r.url().includes("/audio/vp/web/") && audio.push(new URL(r.url()).pathname));
+    const pads = page.getByRole("group", { name: "Play My Samples" });
+    await pads.getByRole("button", { name: /CH2 Snare/ }).click();
+    await expect.poll(() => audio.some((u) => u.includes("k-snare"))).toBe(true);
+    await expect(page.getByRole("button", { name: "Sound On" })).toBeVisible();
+
+    const beat = page.getByRole("button", { name: /Play Beat/ });
+    await expect(beat).toHaveAttribute("aria-keyshortcuts", "Space");
+    await beat.click();
+    await expect(beat).toHaveAttribute("aria-pressed", "true");
+    await beat.click();
+    await expect(beat).toHaveAttribute("aria-pressed", "false");
+  });
+
+  test("plays pads from the keyboard only while the scope has focus", async ({ page, isMobile }) => {
+    test.skip(!!isMobile, "Keyboard test");
+    const audio: string[] = [];
+    page.on("request", (r) => r.url().includes("/audio/vp/web/") && audio.push(new URL(r.url()).pathname));
+    const beat = page.getByRole("button", { name: /Play Beat/ });
+    // From the page itself, letters and Space stay the browser's (WCAG 2.1.4).
+    await page.locator("body").click({ position: { x: 5, y: 600 } });
+    await page.keyboard.press("h");
+    await page.keyboard.press("Space");
+    await page.waitForTimeout(300);
+    expect(audio).toEqual([]);
+    await expect(beat).toHaveAttribute("aria-pressed", "false");
+    // After clicking the scope, they play.
+    await page.locator("#top .scope-root").click({ position: { x: 5, y: 40 } });
+    await page.keyboard.press("h");
+    await expect.poll(() => audio.some((u) => u.includes("hi-hat"))).toBe(true);
+    await page.keyboard.press("Space");
+    await expect(beat).toHaveAttribute("aria-pressed", "true");
+    await page.keyboard.press("Space");
+    await expect(beat).toHaveAttribute("aria-pressed", "false");
+  });
+
+  test("remembers the footer motion choice", async ({ page }) => {
+    const toggle = page.getByRole("button", { name: /^Motion: (Full|Calm)$/ });
+    const before = (await toggle.textContent())!;
+    await toggle.click();
+    const after = before.includes("Full") ? "Motion: Calm" : "Motion: Full";
+    await expect(toggle).toHaveText(after);
+    await page.reload();
+    await expect(page.getByRole("button", { name: after })).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute("data-motion", after.endsWith("Calm") ? "calm" : "full");
   });
 
   test("has a working skip link", async ({ page, isMobile }) => {
@@ -98,7 +153,7 @@ test("shows the trace without animation when motion is reduced", async ({ page }
 });
 
 test("returns a styled 404 for unknown pages", async ({ page }) => {
-  const response = await page.goto("/work/full-score");
+  const response = await page.goto("/no-such-page");
   expect(response?.status()).toBe(404);
   await expect(page.getByRole("heading", { level: 1, name: "Page Not Found" })).toBeVisible();
   const results = await new AxeBuilder({ page }).withTags(WCAG).analyze();

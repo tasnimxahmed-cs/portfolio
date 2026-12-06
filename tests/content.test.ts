@@ -29,8 +29,13 @@ describe("site content", () => {
 
   it("keeps arrangements at Coming Soon with no prices or store links", () => {
     expect(arrangements).toHaveLength(3);
-    const text = JSON.stringify(arrangements);
-    expect(text).not.toMatch(/\$|price|checkout|\.pdf|https?:/i);
+    for (const a of arrangements) {
+      expect(a.status).toBe("Coming Soon");
+      // No real price until Tas says so: the field stays an unfilled TODO.
+      expect(typeof a.price === "string" && a.price.startsWith("TODO:")).toBe(true);
+    }
+    // No dollar amounts, store links or file URLs anywhere in the data.
+    expect(JSON.stringify(arrangements)).not.toMatch(/\$\d|https?:|\.pdf"/i);
   });
 
   it("uses the Spotify embed without tracking parameters", () => {

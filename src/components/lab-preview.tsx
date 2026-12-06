@@ -1,61 +1,32 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { describeRow, LOOP_BPM, LOOP_ROWS, STEPS } from "@/lib/loop-pattern";
-import { isSoundOn, setSoundOn, subscribeSound } from "@/lib/sound-store";
+import { describeRow, LOOP_BPM, LOOP_ROWS } from "@/lib/loop-pattern";
+import { activeLoop, startLoop, stopLoop, useLoopPlaying } from "@/lib/scheduler";
 import { cn } from "@/lib/utils";
 
-const STEP_SECONDS = 60 / LOOP_BPM / 4; // sixteenth notes
-const LOOKAHEAD_S = 0.12;
-const TICK_MS = 25;
+const LOOP_ID = "lab";
 
 // Fetch the audio engine on hover or focus, so the first click starts sooner.
 const warmAudio = () => void import("@/lib/audio");
 
 export function LabPreview({ label, title, line }: { label: string; title: string; line: string }) {
-  const [playing, setPlaying] = useState(false);
+  const playing = useLoopPlaying(LOOP_ID);
   const [step, setStep] = useState(-1);
-  const stopRef = useRef<() => void>(() => {});
 
-  useEffect(() => () => stopRef.current(), []);
+  // Leaving the page stops this loop (but never someone else's).
+  useEffect(
+    () => () => {
+      if (activeLoop() === LOOP_ID) stopLoop();
+    },
+    [],
+  );
 
   async function start() {
-    setSoundOn(true);
     const audio = await import("@/lib/audio");
-    await Promise.all(LOOP_ROWS.map((row) => audio.load(row.sample)));
-
-    const startAt = audio.now() + 0.05;
-    let next = 0;
-    let raf = 0;
-    const timer = window.setInterval(() => {
-      while (startAt + next * STEP_SECONDS < audio.now() + LOOKAHEAD_S) {
-        const at = startAt + next * STEP_SECONDS;
-        for (const row of LOOP_ROWS) if (row.steps[next % STEPS] === "1") void audio.play(row.sample, at);
-        next++;
-      }
-    }, TICK_MS);
-    const draw = () => {
-      const elapsed = audio.now() - startAt;
-      setStep(elapsed < 0 ? -1 : Math.floor(elapsed / STEP_SECONDS) % STEPS);
-      raf = requestAnimationFrame(draw);
-    };
-    raf = requestAnimationFrame(draw);
-
-    const unsubscribe = subscribeSound(() => {
-      if (!isSoundOn()) stopRef.current();
-    });
-    stopRef.current = () => {
-      window.clearInterval(timer);
-      cancelAnimationFrame(raf);
-      unsubscribe();
-      audio.stopAll();
-      setStep(-1);
-      setPlaying(false);
-      stopRef.current = () => {};
-    };
-    setPlaying(true);
+    await startLoop(LOOP_ID, audio, { rows: LOOP_ROWS, bpm: LOOP_BPM, onStep: setStep });
   }
 
   return (
@@ -72,13 +43,13 @@ export function LabPreview({ label, title, line }: { label: string; title: strin
           variant="ch2"
           onPointerEnter={warmAudio}
           onFocus={warmAudio}
-          onClick={() => (playing ? stopRef.current() : void start())}
+          onClick={() => (playing ? stopLoop() : void start())}
         >
           <span aria-hidden="true">{playing ? "■" : "▶"}</span> {playing ? "Stop" : "Play Loop"}
         </Button>
       </div>
 
-      <div tabIndex={0} role="region" aria-label="Loop Pattern" className="reveal card gap-2.5 overflow-x-auto p-6">
+      <div tabIndex={0} role="region" aria-label="Loop Pattern" className="card gap-2.5 overflow-x-auto p-6">
         <div role="img" aria-label={`Loop pattern at ${LOOP_BPM} BPM: ${LOOP_ROWS.map(describeRow).join("; ")}.`} className="flex flex-col gap-2.5">
           {LOOP_ROWS.map((row) => (
             <div key={row.name} className="flex min-w-[640px] items-center gap-1.5" aria-hidden="true">

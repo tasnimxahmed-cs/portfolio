@@ -19,6 +19,11 @@
     - label: fullscorenyc.com
       href: https://www.fullscorenyc.com
   caseStudy: "TODO: Tas supplies the wallet-name fix and ticketing story details"
+  work:
+    status: In Production
+    categories: [full-stack]
+    summary: "Ticketing, member portal, dues ledger and CRM for the 14-member a cappella LLC I co-founded and run. 235+ tickets sold; per-concert net profit grew from ~$300 to ~$1,000."
+    signature: { kind: kick, seed: 1 }
 - slug: hula
   kind: featured
   order: 2
@@ -30,6 +35,11 @@
   links:
     - label: hunterlogic.org
       href: https://hunterlogic.org/
+  work:
+    status: Live
+    categories: [full-stack, data]
+    summary: The main course tool for Hunter's Symbolic Logic sections. Analytics dashboards for 150+ students flagged ~15% of course materials for revision.
+    signature: { kind: step, seed: 2 }
 - slug: thurman-plate
   kind: featured
   order: 3
@@ -42,6 +52,13 @@
       href: https://thurman-plate.tasnimxahmed.workers.dev/
     - label: GitHub
       href: https://github.com/tasnimxahmed-cs/thurman-plate
+  work:
+    status: Released
+    categories: [audio]
+    summary: "A free plate-reverb plugin with Texas BBQ character: 6-tap early reflections, IIR filtering and saturation, with real-time-safe parameter smoothing."
+    stack: [C++, JUCE, CMake, GitHub Actions]
+    signature: { kind: noise, seed: 3 }
+    channel: ch2
 - slug: evenly
   kind: also
   order: 4
@@ -51,6 +68,12 @@
   links:
     - label: GitHub
       href: https://github.com/tasnimxahmed-cs/evenly
+  work:
+    status: Code
+    categories: [full-stack, data]
+    summary: "Bill splitting with friends: Plaid bank sync, groups, and equal, percentage or custom splits."
+    stack: [Next.js, Prisma, Clerk, Plaid]
+    signature: { kind: wave, seed: 1 }
 - slug: stock-dashboard
   kind: also
   order: 5
@@ -62,3 +85,8 @@
       href: https://value-glance-stock-dashboard.vercel.app
     - label: GitHub
       href: https://github.com/tasnimxahmed-cs/value-glance_stock-dashboard
+  work:
+    status: Live Demo
+    categories: [data]
+    summary: Live quotes and interactive charts with a watchlist, built as my ValueGlance take-home. Falls back to demo data without an API key.
+    signature: { kind: wave, seed: 4 }

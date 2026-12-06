@@ -1,5 +1,5 @@
 import { site } from "#content";
-import { TapToHear } from "@/components/tap-to-hear";
+import { ScopeLive } from "@/components/scope-live";
 import { buttonVariants } from "@/components/ui/button";
 import trace from "@/data/trace.json";
 
@@ -24,7 +24,7 @@ export function ScopeHero() {
 
   return (
     <section id="top" aria-labelledby="hero-name">
-      <div className="theme-dark relative border-y border-scope-edge bg-scope">
+      <ScopeLive ch1Points={ch1.points} windowMs={ch1.windowMs}>
         <svg
           viewBox={`0 0 ${W} ${H}`}
           preserveAspectRatio="none"
@@ -40,50 +40,57 @@ export function ScopeHero() {
               <feGaussianBlur stdDeviation="6" />
             </filter>
           </defs>
-          <rect width={W} height={H} fill="url(#scope-grid)" />
+          {/* Taller than the box so parallax (DESIGN.md §9.2) never shows an edge. */}
+          <rect className="scope-grid" y={-H} width={W} height={H * 3} fill="url(#scope-grid)" />
           <line x1="0" y1={MID} x2={W} y2={MID} stroke="var(--color-scope-axis)" />
-          <path
-            d={ch2Path}
-            fill="none"
-            stroke="var(--color-ch2)"
-            strokeWidth="1.25"
-            opacity="0.6"
+          {/* Boot sequence only (first home visit per session): a bright line grows from the center. */}
+          <line
+            className="scope-boot-line"
+            x1="0"
+            y1={MID}
+            x2={W}
+            y2={MID}
+            stroke="var(--color-ch1-glow)"
+            strokeWidth="1.5"
             vectorEffect="non-scaling-stroke"
           />
-          <g id="scope-ch1" className="scope-draw">
+          <g className="scope-static scope-traces">
             <path
-              d={ch1Path}
+              className="scope-ch2"
+              d={ch2Path}
               fill="none"
-              stroke="var(--color-ch1)"
-              strokeWidth="8"
-              opacity="0.35"
-              filter="url(#scope-glow)"
+              stroke="var(--color-ch2)"
+              strokeWidth="1.25"
+              opacity="0.6"
               vectorEffect="non-scaling-stroke"
             />
-            <path
-              d={ch1Path}
-              fill="none"
-              stroke="var(--color-ch1-glow)"
-              strokeWidth="2"
-              vectorEffect="non-scaling-stroke"
-            />
+            <g id="scope-ch1" className="scope-ch1">
+              <path
+                d={ch1Path}
+                fill="none"
+                stroke="var(--color-ch1)"
+                strokeWidth="8"
+                opacity="0.35"
+                filter="url(#scope-glow)"
+                vectorEffect="non-scaling-stroke"
+              />
+              <path
+                d={ch1Path}
+                fill="none"
+                stroke="var(--color-ch1-glow)"
+                strokeWidth="2"
+                vectorEffect="non-scaling-stroke"
+              />
+            </g>
           </g>
         </svg>
         <div className="wrap label pointer-events-none absolute inset-x-0 top-4 flex justify-between gap-3 text-muted">
           <span>
             <span className="text-ch1">● CH1</span> {ch1.label} · My Voice
           </span>
-          <span>
-            {ch1.sampleRate / 1000} kHz · {ch1.windowMs} ms
-          </span>
+          <span>{ch1.sampleRate / 1000} kHz · Live Scope</span>
         </div>
-        <div className="wrap label absolute inset-x-0 bottom-4 flex items-center justify-between gap-3 text-muted">
-          <span>
-            <span className="text-ch2">● CH2</span> {ch2.label}
-          </span>
-          <TapToHear sample="kick" durationMs={ch1.windowMs} />
-        </div>
-      </div>
+      </ScopeLive>
 
       <div className="wrap flex flex-col items-center gap-[22px] pt-16 pb-18 text-center md:pb-26">
         <p className="label text-muted">
@@ -102,7 +109,7 @@ export function ScopeHero() {
           <li className="chip text-ch1">● {site.statusChip}</li>
         </ul>
         <div className="mt-2 flex flex-wrap justify-center gap-3">
-          <a href="#work" className={buttonVariants()}>
+          <a href="#work" data-magnetic="" className={buttonVariants()}>
             See My Work
           </a>
           <a href={site.resume} className={buttonVariants({ variant: "secondary" })}>

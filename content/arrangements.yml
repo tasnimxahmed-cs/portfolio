@@ -1,13 +1,57 @@
-# Stock arrangements. "Coming Soon" only: no prices, PDFs, store links or checkout.
-- order: 1
+# Stock arrangements. "Coming Soon" only: no prices, PDFs, store links or
+# checkout until Tas says so. Values starting with "TODO:" render as visible
+# placeholders (docs/content.md "Per-arrangement fields").
+- slug: erase-me
+  order: 1
   title: Erase Me
   artist: Lizzy McAlpine
   status: Coming Soon
-- order: 2
+  voicing: default
+  parts: "TODO: divisi / total parts"
+  difficulty: "TODO: difficulty"
+  length: "TODO: length"
+  key: "TODO: key"
+  solo: "TODO: solo"
+  vpPart: "TODO: written VP part"
+  learningTracks: "TODO: learning tracks"
+  price: "TODO: price"
+  description: "TODO: 2–3 sentences from Tas on the feel, the hard spots and who it suits"
+  ranges: "TODO: voice ranges per part"
+  preview: "TODO: sample pages and a 30 s demo snippet"
+  package: "TODO: full score PDF, full demo, learning tracks, MusicXML (optional)"
+- slug: how-deep-is-your-love
+  order: 2
   title: How Deep Is Your Love
   artist: Bee Gees
   status: Coming Soon
-- order: 3
+  voicing: default
+  parts: "TODO: divisi / total parts"
+  difficulty: "TODO: difficulty"
+  length: "TODO: length"
+  key: "TODO: key"
+  solo: "TODO: solo"
+  vpPart: "TODO: written VP part"
+  learningTracks: "TODO: learning tracks"
+  price: "TODO: price"
+  description: "TODO: 2–3 sentences from Tas on the feel, the hard spots and who it suits"
+  ranges: "TODO: voice ranges per part"
+  preview: "TODO: sample pages and a 30 s demo snippet"
+  package: "TODO: full score PDF, full demo, learning tracks, MusicXML (optional)"
+- slug: blue-moon
+  order: 3
   title: Blue Moon
   artist: Zara Larsson
   status: Coming Soon
+  voicing: default
+  parts: "TODO: divisi / total parts"
+  difficulty: "TODO: difficulty"
+  length: "TODO: length"
+  key: "TODO: key"
+  solo: "TODO: solo"
+  vpPart: "TODO: written VP part"
+  learningTracks: "TODO: learning tracks"
+  price: "TODO: price"
+  description: "TODO: 2–3 sentences from Tas on the feel, the hard spots and who it suits"
+  ranges: "TODO: voice ranges per part"
+  preview: "TODO: sample pages and a 30 s demo snippet"
+  package: "TODO: full score PDF, full demo, learning tracks, MusicXML (optional)"

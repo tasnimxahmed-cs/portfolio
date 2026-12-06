@@ -1,44 +1,47 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
-import { setSoundOn } from "@/lib/sound-store";
+/**
+ * Spotify player that mounts itself when the card comes within 800px of the
+ * viewport (DESIGN.md §4 Latest Release): no third-party code on first paint,
+ * no extra click. A same-size skeleton holds the space, so nothing shifts.
+ */
+export function SpotifyEmbed({ title, embedUrl }: { title: string; embedUrl: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [mounted, setMounted] = useState(false);
 
-/** Click-to-load Spotify player: no third-party code until the visitor asks for it. */
-export function SpotifyEmbed({ title, subtitle, embedUrl }: { title: string; subtitle: string; embedUrl: string }) {
-  const [loaded, setLoaded] = useState(false);
-
-  if (loaded) {
-    return (
-      <iframe
-        src={embedUrl}
-        title={`Spotify player: ${title}`}
-        className="h-[152px] w-full rounded-readout border-0 bg-surface-2"
-        allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
-        loading="lazy"
-      />
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setMounted(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "800px 0px" },
     );
-  }
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   return (
-    <div className="flex items-center gap-4">
-      <button
-        type="button"
-        aria-label={`Play ${title} on Spotify`}
-        onClick={() => {
-          setSoundOn(true);
-          setLoaded(true);
-        }}
-        className="grid size-14 flex-none place-items-center rounded-full bg-ch2 transition-transform duration-150 ease-out hover:-translate-y-px active:scale-[0.96]"
-      >
-        <svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true">
-          <path d="M4 2l10 6-10 6z" fill="var(--color-on-ch2)" />
-        </svg>
-      </button>
-      <div className="min-w-0">
-        <p className="font-display text-[22px] leading-tight font-medium">{title}</p>
-        <p className="mt-1 text-small text-muted">{subtitle}</p>
-      </div>
+    <div ref={ref} className="relative h-[152px] overflow-hidden rounded-[12px] border bg-surface-2">
+      <p aria-hidden="true" className="label absolute inset-0 grid place-content-center text-center leading-[1.7] text-muted">
+        Spotify Player
+        <br />
+        Loads Itself as You Scroll Near
+      </p>
+      {mounted && (
+        <iframe
+          src={embedUrl}
+          title={`Spotify player: ${title}`}
+          className="absolute inset-0 size-full border-0"
+          allow="clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+        />
+      )}
     </div>
   );
 }
