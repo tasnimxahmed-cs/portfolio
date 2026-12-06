@@ -371,10 +371,11 @@ html[data-boot] .scope-ch2 {
   }
 }
 
-/* §9.4 Pulse: --pulse (0–1) is written to :root only while audio plays. */
+/* §9.4 Pulse: --pulse (0–1) is written only on the three elements below, and
+   only while audio plays. Not inherited, so each frame restyles just those. */
 @property --pulse {
   syntax: "<number>";
-  inherits: true;
+  inherits: false;
   initial-value: 0;
 }
 html[data-pulsing] .logo-mark {
@@ -398,7 +399,7 @@ html[data-pulsing] .sound-pill[aria-pressed="true"] {
   position: absolute;
   inset: 0;
   color: var(--color-text);
-  white-space: nowrap;
+  /* Wraps like the heading underneath (two or three lines on phones). */
   overflow: hidden;
 }
 

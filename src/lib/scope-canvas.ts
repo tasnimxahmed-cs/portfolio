@@ -111,5 +111,6 @@ export function mountScopeCanvas(canvas: HTMLCanvasElement, root: HTMLElement, a
     viewObserver.disconnect();
     document.removeEventListener("visibilitychange", wake);
     delete root.dataset.live;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
   };
 }

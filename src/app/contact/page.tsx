@@ -18,13 +18,14 @@ export const metadata: Metadata = {
 };
 
 const asideLink =
-  "flex min-h-11 items-center justify-between border-t text-text-2 no-underline hover:text-text hover:no-underline";
+  "flex min-h-11 items-center justify-between border-t text-text-2 hover:text-text";
 
 export default function ContactPage() {
   const formProps = {
     siteKey: turnstileSiteKey(),
     copy: { legend: copy.legend, button: copy.button, privacy: copy.privacy, success: copy.success },
     ackPath: ackWave,
+    email: site.email,
   };
   return (
     <PageTransition>

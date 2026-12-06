@@ -6,7 +6,7 @@ import { loop } from "./shared";
 // - DESIGN.md §9.6: number keys 1–8 play the eight samples from anywhere
 //   (never while typing), and the footer shows "Press 1–8".
 // - DESIGN.md §9.4: while audio plays, the analysers' RMS is written to
-//   --pulse on :root (0 otherwise), and the music spectrum bars follow the
+//   --pulse on the logo, scope and Sound pill (0 otherwise), and the music spectrum bars follow the
 //   live frequency data. Off under Calm.
 
 const KEYS: SampleName[] = ["kick", "k-snare", "pf-snare", "hi-hat", "peh", "ride", "crash-short", "crash-long"];
@@ -42,13 +42,18 @@ function mountPulse() {
     : undefined;
   if (spectrum) io!.observe(spectrum);
 
+  const targets = [...document.querySelectorAll<HTMLElement>(".logo-mark, .scope-root, .sound-pill")];
+  const setPulse = (value: string) => {
+    for (const el of targets) el.style.setProperty("--pulse", value);
+  };
+
   let stopLoop: (() => void) | undefined;
   let level = 0;
   const time = new Float32Array(2048);
   let freq: Uint8Array<ArrayBuffer> | undefined;
 
   const reset = () => {
-    root.style.setProperty("--pulse", "0");
+    setPulse("0");
     delete root.dataset.pulsing;
     for (const bar of bars) bar.style.transform = bar.dataset.level ? `scaleY(${bar.dataset.level})` : "";
     level = 0;
@@ -67,7 +72,7 @@ function mountPulse() {
       }
       const rms = Math.sqrt(sum / (time.length * 2));
       level += (Math.min(1, rms * 4) - level) * 0.35;
-      root.style.setProperty("--pulse", level.toFixed(3));
+      setPulse(level.toFixed(3));
 
       if (spectrumVisible && bars.length && freq) {
         nodes.ch2.getByteFrequencyData(freq);

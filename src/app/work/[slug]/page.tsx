@@ -89,10 +89,10 @@ export default async function CaseStudyPage({ params }: PageProps<"/work/[slug]"
           {study.results.map((r) => (
             <div
               key={r.label}
-              className={cn("flex min-w-0 flex-[1_1_240px] flex-col-reverse border-l-2 pl-[18px]", r.quiet ? "border-border-strong" : "border-ch1")}
+              className={cn("flex min-w-0 flex-[1_1_auto] flex-col-reverse border-l-2 pl-[18px] sm:min-w-[200px]", r.quiet ? "border-border-strong" : "border-ch1")}
             >
               <p className="label mt-1.5 text-muted">{r.label}</p>
-              <p className="font-display text-[clamp(40px,5vw,52px)] leading-none font-bold tracking-[-0.02em] tabular-nums">
+              <p className="font-display text-[clamp(40px,5vw,52px)] leading-none font-bold tracking-[-0.02em] tabular-nums sm:whitespace-nowrap">
                 <span aria-hidden="true" data-countup="">
                   {r.value}
                 </span>

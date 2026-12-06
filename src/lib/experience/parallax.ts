@@ -3,6 +3,8 @@ import { scroll } from "motion";
 // DESIGN.md §9.2: while scrolling past the hero, the graticule moves at 0.15×
 // scroll and the traces at 0.08×, and the scope dims to 40% by 70vh.
 // Transform and opacity only; nothing runs once the hero is out of view.
+// Fine pointers only (index.ts): on phones the SVG repaint costs more than the
+// effect is worth.
 
 const VIEWBOX_HEIGHT = 260;
 
@@ -14,14 +16,20 @@ export function mount() {
   if (!root || !svg || !grid || !traces) return () => {};
 
   // CSS px on an SVG child are user units; the viewBox is stretched to the box.
-  let unitsPerPx = VIEWBOX_HEIGHT / svg.clientHeight;
-  const resize = new ResizeObserver(() => (unitsPerPx = VIEWBOX_HEIGHT / svg.clientHeight));
+  // Measured on resize, never inside the scroll callback (no forced layout).
+  let unitsPerPx = 1;
+  let limit = 0;
+  const measure = () => {
+    unitsPerPx = VIEWBOX_HEIGHT / svg.clientHeight;
+    limit = root.offsetTop + root.offsetHeight;
+  };
+  measure();
+  const resize = new ResizeObserver(measure);
   resize.observe(svg);
 
   let last = -1;
   const stop = scroll((_progress: number, info: { y: { current: number } }) => {
     const y = Math.max(0, info.y.current);
-    const limit = root.offsetTop + root.offsetHeight;
     const clamped = Math.min(y, limit);
     if (clamped === last) return;
     last = clamped;

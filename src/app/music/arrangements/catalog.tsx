@@ -40,6 +40,8 @@ export function Catalog({ items }: { items: CatalogItem[] }) {
 
   // Voicing only appears once the catalog has more than one (docs/content.md).
   const allVoicings = [...new Set(items.map((i) => i.voicing))];
+  // Sorting by price means nothing until there are prices (all Coming Soon now).
+  const hasPrices = items.some((i) => i.price !== undefined);
 
   const shown = items
     .filter(
@@ -77,7 +79,7 @@ export function Catalog({ items }: { items: CatalogItem[] }) {
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Song or artist"
+            placeholder="Song or artist…"
             autoComplete="off"
             className="min-h-12 rounded-[12px] border border-border-strong bg-surface px-3.5 text-[16px] text-text placeholder:text-muted"
           />
@@ -103,7 +105,7 @@ export function Catalog({ items }: { items: CatalogItem[] }) {
             >
               <option value="newest">Newest</option>
               <option value="title">Title A–Z</option>
-              <option value="price">Price</option>
+              {hasPrices ? <option value="price">Price</option> : null}
             </select>
           </label>
         </div>

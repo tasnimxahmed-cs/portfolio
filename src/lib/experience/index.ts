@@ -21,8 +21,9 @@ export function mountExperience({ calm }: { calm: boolean }): Teardown {
     if (has("[data-rule]")) load(import("./rules"));
     if (has("[data-decode]")) load(import("./decode"));
     if (has("[data-countup]")) load(import("./countup"));
-    if (has("#top .scope-root")) load(import("./parallax"));
-    if (has("[data-magnetic]") && matchMedia("(hover: hover) and (pointer: fine)").matches) load(import("./magnetic"));
+    const fine = matchMedia("(hover: hover) and (pointer: fine)").matches;
+    if (has("#top .scope-root") && fine) load(import("./parallax"));
+    if (has("[data-magnetic]") && fine) load(import("./magnetic"));
   }
 
   return () => {

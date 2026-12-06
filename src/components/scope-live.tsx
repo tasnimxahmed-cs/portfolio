@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 
 import type { SampleName } from "@/lib/audio";
 import { LOOP_BPM, LOOP_ROWS } from "@/lib/loop-pattern";
-import { isCalm } from "@/lib/motion-store";
+import { isCalm, useMotion } from "@/lib/motion-store";
 import { activeLoop, startLoop, stopLoop, useLoopPlaying } from "@/lib/scheduler";
 import { setSoundOn } from "@/lib/sound-store";
 import { cn } from "@/lib/utils";
@@ -23,12 +23,11 @@ type Audio = typeof import("@/lib/audio");
 // Fetch the audio engine on hover or focus, so the first press plays sooner.
 const warmAudio = () => void import("@/lib/audio");
 
-/** Text fields own their keys; Space also belongs to any focused control. */
-function keyBelongsToFocus(key: string) {
+/** Space belongs to a focused control (it presses it); the scope itself passes it on. */
+function keyBelongsToFocus(key: string, root: HTMLElement) {
   const el = document.activeElement as HTMLElement | null;
-  if (!el || el === document.body) return false;
-  if (el.isContentEditable || el.matches("input, textarea, select")) return true;
-  return key === " " && el.matches("button, a, summary, [role='button'], [tabindex]");
+  if (!el || el === root) return false;
+  return key === " " && el.matches("button, a, summary, [role='button']");
 }
 
 interface Probe {
@@ -54,7 +53,8 @@ export function ScopeLive({
   const rootRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const canvasMounted = useRef(false);
-  const inView = useRef(true);
+  const stopCanvas = useRef<(() => void) | undefined>(undefined);
+  const calm = useMotion() === "calm";
   const [flash, setFlash] = useState<SampleName | null>(null);
   const [probe, setProbe] = useState<Probe | null>(null);
   const [error, setError] = useState(false);
@@ -66,7 +66,7 @@ export function ScopeLive({
     if (!canvasMounted.current && !isCalm() && canvasRef.current && rootRef.current) {
       canvasMounted.current = true;
       const { mountScopeCanvas } = await import("@/lib/scope-canvas");
-      mountScopeCanvas(canvasRef.current, rootRef.current, audio);
+      stopCanvas.current = mountScopeCanvas(canvasRef.current, rootRef.current, audio);
     }
     return audio;
   }
@@ -100,15 +100,24 @@ export function ScopeLive({
     actions.current = { playPad, toggleBeat };
   });
 
+  // Calm (or leaving the page) stops the live canvas; the static SVG remains.
+  useEffect(() => {
+    if (!calm) return;
+    stopCanvas.current?.();
+    stopCanvas.current = undefined;
+    canvasMounted.current = false;
+  }, [calm]);
+  useEffect(() => () => stopCanvas.current?.(), []);
+
+  // Shortcuts work only while focus is inside the scope (a pad, Play Beat, or
+  // the scope after a click), so they never take Space or letters from the
+  // rest of the page (WCAG 2.1.4).
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return;
-    const observer = new IntersectionObserver(([entry]) => (inView.current = entry.isIntersecting));
-    observer.observe(root);
-
     const onKey = (e: KeyboardEvent) => {
-      if (!inView.current || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
-      if (keyBelongsToFocus(e.key)) return;
+      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+      if (!root.contains(document.activeElement) || keyBelongsToFocus(e.key, root)) return;
       const key = e.key.toUpperCase();
       const pad = PADS.find((p) => p.key === key);
       if (pad) {
@@ -119,11 +128,8 @@ export function ScopeLive({
         void actions.current.toggleBeat();
       }
     };
-    window.addEventListener("keydown", onKey);
-    return () => {
-      observer.disconnect();
-      window.removeEventListener("keydown", onKey);
-    };
+    root.addEventListener("keydown", onKey);
+    return () => root.removeEventListener("keydown", onKey);
   }, []);
 
   // Leaving the page stops the hero loop (but never the Lab's).
@@ -144,7 +150,9 @@ export function ScopeLive({
   return (
     <div
       ref={rootRef}
-      className="scope-root theme-dark relative border-y border-scope-edge bg-scope"
+      // Focusable by click (not by Tab), so the keyboard shortcuts work after clicking the scope.
+      tabIndex={-1}
+      className="scope-root theme-dark relative border-y border-scope-edge bg-scope outline-none"
       onPointerMove={(e) => e.pointerType !== "touch" && probeAt(e.clientX)}
       onPointerLeave={(e) => e.pointerType !== "touch" && setProbe(null)}
       onPointerDown={(e) => {
@@ -202,8 +210,8 @@ export function ScopeLive({
         </button>
       </div>
       {error && (
-        <p role="alert" className="sr-only">
-          The samples could not load. Try again.
+        <p role="alert" className="wrap label pointer-events-none absolute inset-x-0 top-11 flex justify-end text-error">
+          Samples Didn’t Load · Try Again
         </p>
       )}
     </div>

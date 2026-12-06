@@ -36,9 +36,17 @@ function animate(el: HTMLElement) {
   el.style.minWidth = `${el.getBoundingClientRect().width}px`;
   const restore = () => {
     el.textContent = original;
+    el.style.display = el.style.minWidth = "";
   };
   const [first, second] = original.split("→").map((s) => s.trim());
-  if (!second) return count(el, original, DURATION, restore);
+  if (!second) {
+    const stop = count(el, original, DURATION, restore);
+    // Stopped early (Calm, or leaving the page): never leave a half-counted number.
+    return () => {
+      stop();
+      restore();
+    };
+  }
 
   // Two values: count the first, draw the arrow, then show the second.
   el.textContent = "";

@@ -9,7 +9,7 @@ const variants = cva(
   [
     "inline-flex shrink-0 items-center justify-center gap-2 rounded-full border",
     "min-h-11 px-5 text-small font-semibold whitespace-nowrap select-none no-underline",
-    "transition-[color,background-color,border-color,transform] duration-150 ease-out",
+    "transition-[color,background-color,border-color,translate,scale] duration-150 ease-out",
     "active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50",
     "[&_svg]:pointer-events-none [&_svg]:shrink-0",
   ],

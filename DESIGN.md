@@ -120,7 +120,7 @@ The site should feel like an instrument you can play, not a page you scroll past
 - **Pads:** "● CH1 Kick" (K), "● CH2 Snare" (S), "Hi-Hat" (H) each play one sample and flash their border. "▶ Play Beat" (Space) toggles a 2-bar loop (reuse `src/lib/loop-pattern.ts`) scheduled on the AudioContext clock with a lookahead scheduler (25 ms timer, 100 ms ahead). Shortcuts work only while the hero is in view, no field has focus and no modifier key is held; expose them with `aria-keyshortcuts`.
 - **Probe:** on fine pointers, a dashed vertical line follows the pointer inside the scope with a readout chip ("Probe · 43 ms · +0.62": time across the 140 ms window and the CH1 value at that point). On touch, a tap places the probe.
 - **Boot sequence** (first visit per session only, ≤ 1.4 s, never blocks content or delays the H1): a bright horizontal line grows from the center (scaleX 0 → 1, 280 ms, ease-out), the graticule fades in (200 ms), then the CH1 trace draws left to right (stroke-dashoffset, 900 ms) with CH2 following 150 ms later. The H1 and buttons render immediately; they are the LCP and must not be hidden.
-- **Parallax:** while scrolling past the hero, the graticule moves at 0.15× scroll and the traces at 0.08×, and the scope dims to 40% opacity by 70vh.
+- **Parallax:** while scrolling past the hero, the graticule moves at 0.15× scroll and the traces at 0.08×, and the scope dims to 40% opacity by 70vh. Fine pointers only: on touch devices the hero stays put, since the SVG repaint is too costly on slow phones.
 
 ### 9.3 Signal thread (scroll)
 - At ≥ 1280px wide, a 1px vertical trace runs down the left gutter (centered in the space beside the 1200px container). It draws as you scroll (Motion `useScroll` → `pathLength`), with a small wave "blip" at each section start.
@@ -128,7 +128,7 @@ The site should feel like an instrument you can play, not a page you scroll past
 - Under 1280px: a 2px progress hairline in the current channel color at the top of the viewport instead.
 
 ### 9.4 Pulse (sound-reactive)
-When sound is on and audio is playing, compute the RMS of the analysers each frame and write it to one CSS variable, `--pulse` (0–1), on `:root`. Use it for the glow on the logo wave, the scope border, the Sound pill and the live spectrum bars in the music section (which switch from static to the analyser's frequency data while audio plays). `--pulse` is 0 whenever nothing plays.
+When sound is on and audio is playing, compute the RMS of the analysers each frame and write it to one CSS variable, `--pulse` (0–1), set on the logo wave, the scope and the Sound pill (a non-inherited `@property`, so each frame restyles only those three, not the page). Use it for the glow on the logo wave, the scope border, the Sound pill and the live spectrum bars in the music section (which switch from static to the analyser's frequency data while audio plays). `--pulse` is 0 whenever nothing plays.
 
 ### 9.5 Reveals and micro-interactions
 - **Section headings** "decode" once on entering: characters resolve left to right from the set `01/<>_` over 350 ms. The real text is in the DOM from the start (screen readers read it; the effect is `aria-hidden` overlay spans).

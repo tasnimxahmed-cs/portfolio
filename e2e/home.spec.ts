@@ -94,14 +94,22 @@ test.describe("home page", () => {
     await expect(beat).toHaveAttribute("aria-pressed", "false");
   });
 
-  test("plays pads from the keyboard while the hero is in view", async ({ page, isMobile }) => {
+  test("plays pads from the keyboard only while the scope has focus", async ({ page, isMobile }) => {
     test.skip(!!isMobile, "Keyboard test");
     const audio: string[] = [];
     page.on("request", (r) => r.url().includes("/audio/vp/web/") && audio.push(new URL(r.url()).pathname));
+    const beat = page.getByRole("button", { name: /Play Beat/ });
+    // From the page itself, letters and Space stay the browser's (WCAG 2.1.4).
     await page.locator("body").click({ position: { x: 5, y: 600 } });
     await page.keyboard.press("h");
+    await page.keyboard.press("Space");
+    await page.waitForTimeout(300);
+    expect(audio).toEqual([]);
+    await expect(beat).toHaveAttribute("aria-pressed", "false");
+    // After clicking the scope, they play.
+    await page.locator("#top .scope-root").click({ position: { x: 5, y: 40 } });
+    await page.keyboard.press("h");
     await expect.poll(() => audio.some((u) => u.includes("hi-hat"))).toBe(true);
-    const beat = page.getByRole("button", { name: /Play Beat/ });
     await page.keyboard.press("Space");
     await expect(beat).toHaveAttribute("aria-pressed", "true");
     await page.keyboard.press("Space");

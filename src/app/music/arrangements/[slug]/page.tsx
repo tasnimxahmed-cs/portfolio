@@ -144,7 +144,7 @@ export default async function ArrangementPage({ params }: PageProps<"/music/arra
             >
               {page.purchase.button}
             </button>
-            <Link href={page.purchase.notify.href} className="flex min-h-11 items-center justify-center text-small">
+            <Link href={page.purchase.notify.href} className="flex min-h-11 items-center justify-center text-small text-ch2 decoration-ch2 hover:text-ch2">
               {page.purchase.notify.label}&nbsp;<span aria-hidden="true">→</span>
             </Link>
             <ul aria-label="Included" className="flex flex-col gap-2.5 border-t pt-4 text-small text-text-2">
@@ -234,7 +234,7 @@ export default async function ArrangementPage({ params }: PageProps<"/music/arra
           <div className="min-w-0 flex-[3_1_600px] border-b text-text-2">
             {page.faq.map((item, i) => (
               <details key={item.q} open={i === 0} className="group border-t">
-                <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-3 font-display text-[19px] font-medium text-text [&::-webkit-details-marker]:hidden">
+                <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-3 font-display text-[19px] text-text [&::-webkit-details-marker]:hidden">
                   {item.q}
                   <span aria-hidden="true" className="text-ch2 transition-transform duration-150 group-open:rotate-45">
                     +

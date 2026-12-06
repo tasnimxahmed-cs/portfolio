@@ -70,7 +70,10 @@ async function renderMockup(page: Page) {
 
 async function capture(page: Page, url: string, selector: string, width: number, mockFile?: string) {
   await page.setViewportSize({ width, height: 900 });
-  await page.goto(url, { waitUntil: mockFile ? "load" : "networkidle" });
+  await page.goto(url, { waitUntil: "load" });
+  // Our pages: give lazy islands a moment. Not "networkidle": Turnstile on
+  // /contact keeps a connection open.
+  if (!mockFile) await page.waitForTimeout(1200);
   if (mockFile) await renderMockup(page);
   await page.evaluate(() => document.fonts.ready);
   const el = page.locator(selector).first();

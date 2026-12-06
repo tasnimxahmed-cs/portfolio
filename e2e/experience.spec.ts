@@ -61,7 +61,7 @@ test.describe("full motion, desktop", () => {
       const w = window as unknown as { peak: number };
       w.peak = 0;
       const tick = () => {
-        w.peak = Math.max(w.peak, Number(document.documentElement.style.getPropertyValue("--pulse") || 0));
+        w.peak = Math.max(w.peak, Number(document.querySelector<HTMLElement>(".sound-pill")?.style.getPropertyValue("--pulse") || 0));
         requestAnimationFrame(tick);
       };
       requestAnimationFrame(tick);

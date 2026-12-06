@@ -21,6 +21,7 @@ interface Props {
   siteKey: string | undefined;
   copy: Copy;
   ackPath: string;
+  email: string;
 }
 
 const ORDER: FieldName[] = ["name", "email", "company", "role", "group", "song", "voicing", "deadline", "budget", "message"];
@@ -32,7 +33,7 @@ export function ContactFormFromUrl(props: Props) {
   return <ContactForm {...props} initialTopic={parseTopic(useSearchParams().get("topic"))} />;
 }
 
-export function ContactForm({ initialTopic, siteKey, copy, ackPath }: Props & { initialTopic: Topic }) {
+export function ContactForm({ initialTopic, siteKey, copy, ackPath, email }: Props & { initialTopic: Topic }) {
   const [topic, setTopic] = useState<Topic>(initialTopic);
   const [state, action, pending] = useActionState(sendMessage, INITIAL);
   const formError = useRef<HTMLParagraphElement>(null);
@@ -71,7 +72,9 @@ export function ContactForm({ initialTopic, siteKey, copy, ackPath }: Props & { 
                 type="radio"
                 name="topic"
                 value={t.id}
-                checked={topic === t.id}
+                // Uncontrolled: React resets the form after each action, and a
+                // controlled radio would snap back to the first topic.
+                defaultChecked={topic === t.id}
                 onChange={() => setTopic(t.id)}
                 className="sr-only"
               />
@@ -83,7 +86,7 @@ export function ContactForm({ initialTopic, siteKey, copy, ackPath }: Props & { 
 
       <Row>
         <Field {...field("name")} label="Name" autoComplete="name" />
-        <Field {...field("email")} label="Email" type="email" autoComplete="email" />
+        <Field {...field("email")} label="Email" type="email" autoComplete="email" spellCheck={false} />
       </Row>
       {topic === "job" ? (
         <Row>
@@ -98,7 +101,7 @@ export function ContactForm({ initialTopic, siteKey, copy, ackPath }: Props & { 
             <Field {...field("song")} label="Song and Artist" />
           </Row>
           <Row>
-            <Field {...field("voicing")} label="Voicing and Number of Parts" placeholder="e.g. SATB + VP, 8 parts" />
+            <Field {...field("voicing")} label="Voicing and Number of Parts" placeholder="e.g. SATB + VP, 8 parts…" />
             <Field {...field("deadline")} label="Deadline" type="date" min={todayInNewYork()} />
             <Field {...field("budget")} label="Budget Range" optional />
           </Row>
@@ -120,7 +123,7 @@ export function ContactForm({ initialTopic, siteKey, copy, ackPath }: Props & { 
       ) : null}
 
       <div className="flex flex-wrap items-center justify-between gap-4">
-        {siteKey ? <Turnstile siteKey={siteKey} resetOn={state.status === "error" ? state : null} /> : <span />}
+        {siteKey ? <Turnstile siteKey={siteKey} resetOn={state.formError ? state : null} email={email} /> : <span />}
         <button
           type="submit"
           disabled={pending}
@@ -160,6 +163,7 @@ function Field({
   autoComplete?: string;
   placeholder?: string;
   min?: string;
+  spellCheck?: boolean;
 }) {
   const id = fieldId(name);
   const a11y = {
