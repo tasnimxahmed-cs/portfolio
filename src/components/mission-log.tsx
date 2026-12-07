@@ -5,7 +5,7 @@ const roles = [...experience].sort((a, b) => a.order - b.order);
 
 export function MissionLog() {
   return (
-    <section id="log" aria-labelledby="log-title" data-thread="CH1 · Mission Log" data-channel="ch1" className="border-y bg-bg-band">
+    <section id="log" aria-labelledby="log-title" className="border-y bg-bg-band">
       <div className="wrap flex flex-col gap-7 py-18 md:py-20">
         <h2 id="log-title" className="label font-mono text-[13px] font-medium text-muted">
           Mission Log

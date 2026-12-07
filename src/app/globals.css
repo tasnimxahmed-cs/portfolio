@@ -388,21 +388,6 @@ html[data-pulsing] .sound-pill[aria-pressed="true"] {
   box-shadow: 0 0 0 calc(var(--pulse) * 4px) color-mix(in oklab, var(--color-ch1) 40%, transparent);
 }
 
-/* §9.5 Heading decode: the scramble is an aria-hidden overlay over the real text. */
-[data-decode] {
-  position: relative;
-}
-[data-decode].is-decoding {
-  color: transparent;
-}
-.decode-overlay {
-  position: absolute;
-  inset: 0;
-  color: var(--color-text);
-  /* Wraps like the heading underneath (two or three lines on phones). */
-  overflow: hidden;
-}
-
 /* §9.5 Mission log rules draw left to right (rules.ts staggers --rule-delay). */
 .log-rule::before {
   content: "";
@@ -449,105 +434,104 @@ html[data-motion="calm"] .project-sig {
   }
 }
 
-/* §9.3 Signal thread (≥ 1280px, home) and the progress hairline below that. */
-.signal-thread {
-  position: absolute;
-  z-index: 0;
-  pointer-events: none;
-  overflow: visible;
+/* §9.6 Route transitions. The nav and footer have their own names and never
+   animate. The old page fades up and out (140 ms), then the new page fades up
+   in (240 ms, from 80 ms), so the two never overlap at full opacity. A 1px
+   scanline in the destination channel sweeps under the nav: the "channel
+   switch". Calm: an instant swap. */
+.site-nav {
+  view-transition-name: site-nav;
 }
-.signal-thread-base {
-  stroke: var(--color-border);
-  stroke-width: 1;
+.site-footer {
+  view-transition-name: site-footer;
 }
-.signal-thread-live {
-  stroke-width: 1;
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
+::view-transition-old(root),
+::view-transition-new(root),
+::view-transition-group(site-nav),
+::view-transition-old(site-nav),
+::view-transition-new(site-nav),
+::view-transition-group(site-footer),
+::view-transition-old(site-footer),
+::view-transition-new(site-footer) {
+  animation: none;
 }
-.signal-node-dot {
-  fill: var(--color-bg);
-  stroke: var(--color-border-strong);
-  stroke-width: 1;
-  transition:
-    fill 200ms ease-out,
-    stroke 200ms ease-out;
+::view-transition-old(.page-out) {
+  animation: page-out 140ms ease-in both;
 }
-.signal-node-ring {
-  fill: none;
-  stroke: transparent;
-  transform-box: fill-box;
-  transform-origin: center;
+::view-transition-new(.page-in) {
+  animation: page-in 240ms var(--ease-out) 80ms both;
 }
-.signal-node-label {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  fill: var(--color-muted);
-  text-anchor: start;
-}
-.signal-node.is-lit .signal-node-dot {
-  fill: var(--color-ch1);
-  stroke: var(--color-ch1);
-}
-.signal-node.is-lit[data-channel="ch2"] .signal-node-dot {
-  fill: var(--color-ch2);
-  stroke: var(--color-ch2);
-}
-html[data-motion="full"] .signal-node.is-lit .signal-node-ring {
-  stroke: var(--color-ch1);
-  animation: node-pulse 700ms var(--ease-out) both;
-}
-html[data-motion="full"] .signal-node.is-lit[data-channel="ch2"] .signal-node-ring {
-  stroke: var(--color-ch2);
-}
-@keyframes node-pulse {
-  from {
-    opacity: 0.9;
-    transform: scale(1);
-  }
+@keyframes page-out {
   to {
     opacity: 0;
-    transform: scale(3.5);
+    transform: translateY(-6px);
   }
 }
-.signal-hairline {
-  position: fixed;
-  inset: 0 0 auto;
-  z-index: 60;
-  height: 2px;
-  transform-origin: left;
-  transform: scaleX(0);
-  background: var(--color-ch1);
-  pointer-events: none;
-  transition: background-color 300ms ease-out;
-}
-.signal-hairline[data-channel="ch2"] {
-  background: var(--color-ch2);
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
 }
 
-/* §9.5 Page transitions: a 250 ms horizontal scanline wipe between routes ("channel switch"). */
-::view-transition-old(root),
-::view-transition-new(root) {
+/* The scanline exists only while a transition runs, so only its new snapshot
+   animates. Its color comes from the destination page. */
+.nav-scan {
+  display: none;
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 1px;
+  background: var(--color-ch1);
+  pointer-events: none;
+  view-transition-name: nav-scan;
+}
+/* React <Activity> keeps visited routes in the DOM with an inline display:none;
+   only the visible <main> sets the channel. */
+:root:has(main[data-channel="ch2"]:not([style*="display: none"])) .nav-scan {
+  background: var(--color-ch2);
+}
+:root:active-view-transition .nav-scan {
+  display: block;
+}
+::view-transition-group(nav-scan) {
   animation: none;
 }
-::view-transition-old(.channel-switch) {
+::view-transition-old(nav-scan) {
   animation: none;
+  opacity: 0;
 }
-::view-transition-new(.channel-switch) {
-  animation: channel-wipe 250ms var(--ease-out) both;
+::view-transition-new(nav-scan) {
+  animation: nav-scan 320ms var(--ease-out) both;
 }
-@keyframes channel-wipe {
+@keyframes nav-scan {
   from {
-    clip-path: inset(0 0 100% 0);
+    clip-path: inset(0 100% 0 0);
+  }
+  90% {
+    clip-path: inset(0 0 0 0);
+    opacity: 1;
   }
   to {
     clip-path: inset(0 0 0 0);
+    opacity: 0;
   }
 }
+
+/* Shared element: a project or arrangement title morphs into the next page's H1. */
+::view-transition-group(.morph) {
+  animation-duration: 320ms;
+  animation-timing-function: var(--ease-out);
+}
+
 html[data-motion="calm"]::view-transition-group(*),
 html[data-motion="calm"]::view-transition-old(*),
 html[data-motion="calm"]::view-transition-new(*) {
   animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
 }

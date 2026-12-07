@@ -14,16 +14,12 @@ export function mountExperience({ calm }: { calm: boolean }): Teardown {
       if (!dead) cleanups.push(m.mount({ calm }));
     });
 
-  // The signal thread also has a Calm form: fully drawn and still.
-  if (has("[data-thread]")) load(import("./thread"));
 
   if (!calm) {
     if (has("[data-rule]")) load(import("./rules"));
-    if (has("[data-decode]")) load(import("./decode"));
     if (has("[data-countup]")) load(import("./countup"));
     const fine = matchMedia("(hover: hover) and (pointer: fine)").matches;
     if (has("#top .scope-root") && fine) load(import("./parallax"));
-    if (has("[data-magnetic]") && fine) load(import("./magnetic"));
   }
 
   return () => {

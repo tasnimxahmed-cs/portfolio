@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 
 export function About() {
   return (
-    <section id="about" aria-labelledby="about-title" data-thread="About" data-channel="ch1" className="wrap section-y flex flex-wrap items-center gap-12">
+    <section id="about" aria-labelledby="about-title" className="wrap section-y flex flex-wrap items-center gap-12">
       <Image
         src={site.headshot.src}
         alt={site.headshot.alt}

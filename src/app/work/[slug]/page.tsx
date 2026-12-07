@@ -4,7 +4,8 @@ import { notFound } from "next/navigation";
 
 import { caseStudies } from "#content";
 import { MDXContent } from "@/components/case-study";
-import { PageTransition } from "@/components/page-transition";
+import { PageTransition, SharedTitle } from "@/components/page-transition";
+import { projectTitleName } from "@/lib/shared-names";
 import { Fact } from "@/components/todo";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -35,7 +36,7 @@ export default async function CaseStudyPage({ params }: PageProps<"/work/[slug]"
   const study = find((await params).slug);
   if (!study) notFound();
   return (
-    <PageTransition>
+    <PageTransition key={study.slug}>
       <main id="main">
         <header className="wrap flex flex-col gap-[22px] pt-12 md:pt-16">
           <nav aria-label="Breadcrumb" className="label text-muted">
@@ -52,7 +53,9 @@ export default async function CaseStudyPage({ params }: PageProps<"/work/[slug]"
             </ol>
           </nav>
           <p className="label text-ch1">{study.label}</p>
-          <h1 className="font-display text-[clamp(48px,7vw,96px)] leading-[0.92] font-bold tracking-[-0.04em]">{study.title}</h1>
+          <SharedTitle name={projectTitleName(study.slug)}>
+            <h1 className="font-display text-[clamp(48px,7vw,96px)] leading-[0.92] font-bold tracking-[-0.04em]">{study.title}</h1>
+          </SharedTitle>
           <p className="max-w-[760px] text-[21px] leading-normal text-text-2">{study.lead}</p>
           <div className="flex flex-wrap gap-3">
             <a href={study.site.href} className={buttonVariants({ variant: "primary" })}>

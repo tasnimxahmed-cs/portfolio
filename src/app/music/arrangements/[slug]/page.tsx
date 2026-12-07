@@ -3,7 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { arrangementsPage as page, site } from "#content";
-import { PageTransition } from "@/components/page-transition";
+import { PageTransition, SharedTitle } from "@/components/page-transition";
+import { arrangementTitleName } from "@/lib/shared-names";
 import { Fact, isTodo, Todo } from "@/components/todo";
 import { demoWave, findArrangement, sortedArrangements, voicingLabel, voicingOf } from "@/lib/arrangements";
 import { cn } from "@/lib/utils";
@@ -69,8 +70,8 @@ export default async function ArrangementPage({ params }: PageProps<"/music/arra
   ];
 
   return (
-    <PageTransition>
-      <main id="main">
+    <PageTransition key={a.slug}>
+      <main id="main" data-channel="ch2">
         <section className="wrap flex flex-wrap items-start gap-10 pt-12 pb-16 md:pt-14">
           <div className="flex min-w-0 flex-[3_1_560px] flex-col gap-5">
             <nav aria-label="Breadcrumb" className="label text-muted">
@@ -87,7 +88,9 @@ export default async function ArrangementPage({ params }: PageProps<"/music/arra
               </ol>
             </nav>
             <p className="label text-ch2">● {a.status}</p>
-            <h1 className="font-display text-[clamp(48px,7vw,92px)] leading-[0.92] font-bold tracking-[-0.04em]">{a.title}</h1>
+            <SharedTitle name={arrangementTitleName(a.slug)}>
+              <h1 className="font-display text-[clamp(48px,7vw,92px)] leading-[0.92] font-bold tracking-[-0.04em]">{a.title}</h1>
+            </SharedTitle>
             <p className="text-body-lg text-text-2">
               {a.artist} · Arranged by {site.name}
             </p>

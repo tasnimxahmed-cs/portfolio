@@ -22,7 +22,7 @@ export function SectionHeader({
     <div className={cn("flex flex-wrap items-end justify-between gap-4", className)}>
       <div>
         <p className={cn("label mb-2.5", labelClassName)}>{label}</p>
-        <h2 id={id} data-decode="" className="text-h2">
+        <h2 id={id} className="text-h2">
           {title}
         </h2>
         {children}

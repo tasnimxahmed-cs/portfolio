@@ -9,7 +9,7 @@ import { buttonVariants } from "@/components/ui/button";
 /** Shared nav on every page (docs/design/Nav.dc.html). */
 export function SiteHeader() {
   return (
-    <header className="border-b border-scope-edge light:border-border">
+    <header className="site-nav relative border-b border-scope-edge light:border-border">
       <div className="wrap flex flex-wrap items-center justify-between gap-3 py-5">
         <Link
           href="/"
@@ -26,6 +26,8 @@ export function SiteHeader() {
           </a>
         </nav>
       </div>
+      {/* The route-change scanline (DESIGN.md §9.6); shown only during a view transition. */}
+      <span aria-hidden="true" className="nav-scan" />
     </header>
   );
 }

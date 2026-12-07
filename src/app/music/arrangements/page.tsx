@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { type Arrangement, arrangementsPage as page } from "#content";
-import { PageTransition } from "@/components/page-transition";
+import { PageTransition, SharedTitle } from "@/components/page-transition";
+import { arrangementTitleName } from "@/lib/shared-names";
 import { Fact, isTodo, Todo } from "@/components/todo";
 import { buttonVariants } from "@/components/ui/button";
 import { coverBars, demoWave, sortedArrangements, voicingLabel } from "@/lib/arrangements";
@@ -31,7 +32,11 @@ function Card({ a }: { a: Arrangement }) {
       <div className="flex min-w-0 flex-[1_1_280px] flex-col gap-2.5">
         <p className="label text-ch2">● {a.status}</p>
         <h2 id={`${a.slug}-title`} className="font-display text-[28px] leading-tight font-semibold tracking-[-0.02em]">
-          {a.title} <span className="text-[18px] font-normal text-muted">· {a.artist}</span>
+          {/* inline-block: a named element must be one box, or the transition is skipped. */}
+          <SharedTitle name={arrangementTitleName(a.slug)}>
+            <span className="inline-block">{a.title}</span>
+          </SharedTitle>{" "}
+          <span className="text-[18px] font-normal text-muted">· {a.artist}</span>
         </h2>
         <ul aria-label="Details" className="flex flex-wrap gap-2">
           <li className="chip">{voicing.short}</li>
@@ -93,7 +98,7 @@ export default function ArrangementsPage() {
 
   return (
     <PageTransition>
-      <main id="main">
+      <main id="main" data-channel="ch2">
         <section className="wrap flex flex-wrap items-end justify-between gap-6 pt-14 pb-10 md:pt-20">
           <div className="flex max-w-[720px] flex-col gap-4">
             <nav aria-label="Breadcrumb" className="label text-muted">

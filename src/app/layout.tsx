@@ -40,7 +40,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={fontVariables} suppressHydrationWarning>
+    <html lang="en" className={fontVariables} data-scroll-behavior="smooth" suppressHydrationWarning>
       <body>
         {/* Sets data-motion before first paint, so Calm never flashes motion. */}
         <script dangerouslySetInnerHTML={{ __html: MOTION_SCRIPT }} />

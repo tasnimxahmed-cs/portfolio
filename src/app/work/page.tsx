@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 
 import { type Project, projects } from "#content";
-import { PageTransition } from "@/components/page-transition";
+import { PageTransition, SharedTitle } from "@/components/page-transition";
 import { SmartLink } from "@/components/smart-link";
 import { cn } from "@/lib/utils";
+import { projectTitleName } from "@/lib/shared-names";
 import { signature } from "@/lib/waves";
 
 import { WorkBrowser } from "./work-filters";
@@ -49,9 +50,11 @@ function Card({ project, index }: { project: Project; index: number }) {
         <p className={cn("label absolute top-4 right-5", amber ? "text-ch2" : "text-ch1")}>● {work.status}</p>
       </div>
       <div className="flex flex-1 flex-col gap-3.5 px-7 pt-6 pb-7 max-[399px]:px-5">
-        <h2 id={`${project.slug}-title`} className="text-h3">
-          {project.title}
-        </h2>
+        <SharedTitle name={projectTitleName(project.slug)}>
+          <h2 id={`${project.slug}-title`} className="text-h3">
+            {project.title}
+          </h2>
+        </SharedTitle>
         <p className="text-text-2">{work.summary}</p>
         <ul className="flex flex-wrap gap-2" aria-label="Stack">
           {(work.stack ?? project.stack).map((tech) => (

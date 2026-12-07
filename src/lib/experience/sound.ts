@@ -1,36 +1,13 @@
-import { analysers, isBusy, onPlay, play, type SampleName } from "@/lib/audio";
+import { analysers, isBusy, onPlay } from "@/lib/audio";
 
 import { loop } from "./shared";
 
 // Loaded only while sound is on (after the visitor turns it on).
-// - DESIGN.md §9.6: number keys 1–8 play the eight samples from anywhere
-//   (never while typing), and the footer shows "Press 1–8".
-// - DESIGN.md §9.4: while audio plays, the analysers' RMS is written to
-//   --pulse on the logo, scope and Sound pill (0 otherwise), and the music spectrum bars follow the
-//   live frequency data. Off under Calm.
+// DESIGN.md §9.7: while audio plays, the analyser's RMS is written to --pulse
+// on the logo, scope and Sound pill (0 otherwise), and the music spectrum bars
+// follow the live frequency data. Off under Calm.
 
-const KEYS: SampleName[] = ["kick", "k-snare", "pf-snare", "hi-hat", "peh", "ride", "crash-short", "crash-long"];
 const TAIL_S = 0.4;
-
-function typing(target: EventTarget | null) {
-  const el = target as HTMLElement | null;
-  return !!el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
-}
-
-function mountKeys() {
-  const hints = [...document.querySelectorAll<HTMLElement>("[data-keys-hint]")];
-  for (const hint of hints) hint.hidden = false;
-  const onKey = (e: KeyboardEvent) => {
-    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || typing(e.target)) return;
-    const n = Number(e.key);
-    if (Number.isInteger(n) && n >= 1 && n <= KEYS.length) void play(KEYS[n - 1]);
-  };
-  window.addEventListener("keydown", onKey);
-  return () => {
-    window.removeEventListener("keydown", onKey);
-    for (const hint of hints) hint.hidden = true;
-  };
-}
 
 function mountPulse() {
   const root = document.documentElement;
@@ -101,7 +78,5 @@ function mountPulse() {
 }
 
 export function mountSoundFx({ pulse }: { pulse: boolean }) {
-  const stops = [mountKeys()];
-  if (pulse) stops.push(mountPulse());
-  return () => stops.forEach((stop) => stop());
+  return pulse ? mountPulse() : () => {};
 }

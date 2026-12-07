@@ -76,6 +76,10 @@ test.describe("home page", () => {
     const after = await slot.boundingBox();
     expect(Math.round(after!.height)).toBe(152);
     expect(after!.height).toBeCloseTo(before!.height, 1);
+    // DESIGN.md §4: below 152px Spotify drops to its 80px compact player.
+    const height = await frame.evaluate((el) => el.getBoundingClientRect().height);
+    expect(height).toBe(152);
+    await expect(frame).toHaveAttribute("height", "152");
   });
 
   test("plays the hero pads and toggles the beat", async ({ page }) => {

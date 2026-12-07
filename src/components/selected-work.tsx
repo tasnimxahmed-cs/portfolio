@@ -1,9 +1,11 @@
 import Link from "next/link";
 
 import { projects, type Project } from "#content";
+import { SharedTitle } from "@/components/page-transition";
 import { SectionHeader } from "@/components/section-header";
 import { SmartLink } from "@/components/smart-link";
 import { cn } from "@/lib/utils";
+import { projectTitleName } from "@/lib/shared-names";
 import { signature } from "@/lib/waves";
 
 const featured = projects.filter((p) => p.kind === "featured").sort((a, b) => a.order - b.order);
@@ -34,9 +36,11 @@ function ProjectRow({ project, index }: { project: Project; index: number }) {
       </p>
       <div className={cn("flex min-w-0 flex-[3_1_420px] flex-col", lead ? "gap-3.5" : "gap-3")}>
         {project.label && <p className="label text-ch1">{project.label}</p>}
-        <h3 id={`project-${project.slug}`} className={lead ? "text-h3-lg" : "text-h3"}>
-          {project.title}
-        </h3>
+        <SharedTitle name={projectTitleName(project.slug)}>
+          <h3 id={`project-${project.slug}`} className={lead ? "text-h3-lg" : "text-h3"}>
+            {project.title}
+          </h3>
+        </SharedTitle>
         <p className="text-text-2">{project.summary}</p>
         <ul className="flex flex-wrap gap-2" aria-label="Stack">
           {project.stack.map((tech) => (
@@ -83,7 +87,7 @@ function ProjectRow({ project, index }: { project: Project; index: number }) {
 
 export function SelectedWork() {
   return (
-    <section id="work" aria-labelledby="work-title" data-thread="CH1 · Work" data-channel="ch1" className="wrap pb-18 md:pb-26">
+    <section id="work" aria-labelledby="work-title" className="wrap pb-18 md:pb-26">
       <SectionHeader
         id="work-title"
         label="CH1 · Software"

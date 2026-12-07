@@ -109,7 +109,7 @@ export function ScopeHero() {
           <li className="chip text-ch1">● {site.statusChip}</li>
         </ul>
         <div className="mt-2 flex flex-wrap justify-center gap-3">
-          <a href="#work" data-magnetic="" className={buttonVariants()}>
+          <a href="#work" className={buttonVariants()}>
             See My Work
           </a>
           <a href={site.resume} className={buttonVariants({ variant: "secondary" })}>
