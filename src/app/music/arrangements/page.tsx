@@ -5,7 +5,7 @@ import { type Arrangement, arrangementsPage as page } from "#content";
 import { PageTransition, SharedTitle } from "@/components/page-transition";
 import { arrangementTitleName } from "@/lib/shared-names";
 import { DemoPlayer } from "@/components/demo-player";
-import { Fact, isTodo, Todo } from "@/components/todo";
+import { Fact, isTodo, SHOW_TODOS, TodoOrSoon } from "@/components/todo";
 import { buttonVariants } from "@/components/ui/button";
 import { coverBars, demoWave, sortedArrangements, voicingLabel } from "@/lib/arrangements";
 import { cn } from "@/lib/utils";
@@ -54,7 +54,9 @@ function Card({ a }: { a: Arrangement }) {
               ["difficulty", a.difficulty],
               ["length", a.length],
             ] as const
-          ).map(([key, v]) => (
+          )
+            .filter(([, v]) => SHOW_TODOS || !isTodo(v))
+            .map(([key, v]) => (
             <li key={key} className={isTodo(v) ? undefined : "chip"}>
               <Fact value={v} missing={key} />
             </li>
@@ -65,7 +67,7 @@ function Card({ a }: { a: Arrangement }) {
           src={isTodo(a.preview) ? undefined : a.preview}
           wave={{ d: demoWave(a.order), width: 300, height: 36 }}
           size="card"
-          todo={<Todo>demo snippet</Todo>}
+          todo={<TodoOrSoon>demo snippet</TodoOrSoon>}
           className="above mt-1"
         />
       </div>
@@ -117,7 +119,8 @@ export default function ArrangementsPage() {
           </Link>
         </section>
 
-        <Catalog items={items} />
+        {/* In production, filter groups that match nothing are hidden (and the whole sidebar with them). */}
+        <Catalog items={items} hideEmptyFilters={!SHOW_TODOS} />
 
         <section aria-labelledby="how-buying" className="border-y bg-bg-band">
           <div className="wrap flex flex-col gap-7 py-[72px] md:py-20">
@@ -134,7 +137,7 @@ export default function ArrangementsPage() {
                     {String(i + 1).padStart(2, "0")} · {step.label}
                   </p>
                   <h3 className="mt-2.5 mb-1.5 font-display text-[20px] font-semibold">{step.title}</h3>
-                  <p className="text-small text-text-2">{isTodo(step.text) ? <Todo>{step.text}</Todo> : step.text}</p>
+                  <p className="text-small text-text-2">{isTodo(step.text) ? <TodoOrSoon>{step.text}</TodoOrSoon> : step.text}</p>
                 </li>
               ))}
             </ol>

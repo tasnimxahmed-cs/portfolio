@@ -9,7 +9,9 @@ import { cn } from "@/lib/utils";
 // Client-side search, filters and sort over the server-rendered cards. Every
 // filter works on whatever metadata exists; unfilled (TODO) facts never match.
 // Each option shows how many arrangements it matches, and an option that
-// matches none is disabled, so no single click leads to an empty list.
+// matches none is disabled, so no single click leads to an empty list. With
+// `hideEmptyFilters` (production), a group whose options all match none is
+// left out, and with no groups left the sidebar and search go too.
 
 export interface CatalogItem {
   slug: string;
@@ -36,7 +38,7 @@ type Sort = "newest" | "title" | "price";
 
 const toggle = <T,>(set: T[], value: T) => (set.includes(value) ? set.filter((v) => v !== value) : [...set, value]);
 
-export function Catalog({ items }: { items: CatalogItem[] }) {
+export function Catalog({ items, hideEmptyFilters = false }: { items: CatalogItem[]; hideEmptyFilters?: boolean }) {
   // Search, filters and sort live in the URL (?q=…&difficulty=…&features=…&sort=…).
   const search = useSyncExternalStore(subscribeSearch, readSearch, () => "");
   const params = new URLSearchParams(search);
@@ -70,48 +72,57 @@ export function Catalog({ items }: { items: CatalogItem[] }) {
           : a.order - b.order,
     );
 
+  const groups = [
+    allVoicings.length > 1 && {
+      legend: "Voicing",
+      options: allVoicings.map((v) => ({ id: v, label: v, count: items.filter((i) => i.voicing === v).length })),
+      checked: voicings,
+      onToggle: (v: string) => writeParams({ voicing: toggle(voicings, v) }),
+    },
+    {
+      legend: "Difficulty",
+      options: DIFFICULTIES.map((d) => ({ id: d, label: d, count: items.filter((i) => i.difficulty === d).length })),
+      checked: levels,
+      onToggle: (v: string) => writeParams({ difficulty: toggle(levels, v) }),
+    },
+    {
+      legend: "Features",
+      options: FEATURES.map((f) => ({ ...f, count: items.filter((i) => i[f.id]).length })),
+      checked: features,
+      onToggle: (v: string) => writeParams({ features: toggle(features, v as Feature) }),
+    },
+  ]
+    .filter((g) => g !== false)
+    .filter((g) => !hideEmptyFilters || g.options.some((o) => o.count > 0));
+  const showSidebar = groups.length > 0;
+
   const filtered = Boolean(q || voicings.length || levels.length || features.length);
   const reset = () => writeParams({ q: undefined, voicing: undefined, difficulty: undefined, features: undefined });
 
   return (
     <MotionScope>
     <section aria-label="Catalog" className="wrap flex flex-wrap items-start gap-8 pb-[72px] md:pb-[88px]">
-      <aside aria-label="Filters" className="flex min-w-0 flex-[1_1_220px] flex-col gap-7">
-        <div className="flex flex-col gap-2">
-          <label htmlFor="catalog-search" className="label text-muted">
-            Search
-          </label>
-          <input
-            id="catalog-search"
-            type="search"
-            value={query}
-            onChange={(e) => writeParams({ q: e.target.value })}
-            placeholder="Song or artist…"
-            autoComplete="off"
-            className="min-h-12 rounded-[12px] border border-border-strong bg-surface px-3.5 text-[16px] text-text placeholder:text-muted"
-          />
-        </div>
-        {allVoicings.length > 1 ? (
-          <Checks
-            legend="Voicing"
-            options={allVoicings.map((v) => ({ id: v, label: v, count: items.filter((i) => i.voicing === v).length }))}
-            checked={voicings}
-            onToggle={(v) => writeParams({ voicing: toggle(voicings, v) })}
-          />
-        ) : null}
-        <Checks
-          legend="Difficulty"
-          options={DIFFICULTIES.map((d) => ({ id: d, label: d, count: items.filter((i) => i.difficulty === d).length }))}
-          checked={levels}
-          onToggle={(v) => writeParams({ difficulty: toggle(levels, v) })}
-        />
-        <Checks
-          legend="Features"
-          options={FEATURES.map((f) => ({ ...f, count: items.filter((i) => i[f.id]).length }))}
-          checked={features}
-          onToggle={(v) => writeParams({ features: toggle(features, v as Feature) })}
-        />
-      </aside>
+      {showSidebar ? (
+        <aside aria-label="Filters" className="flex min-w-0 flex-[1_1_220px] flex-col gap-7">
+          <div className="flex flex-col gap-2">
+            <label htmlFor="catalog-search" className="label text-muted">
+              Search
+            </label>
+            <input
+              id="catalog-search"
+              type="search"
+              value={query}
+              onChange={(e) => writeParams({ q: e.target.value })}
+              placeholder="Song or artist…"
+              autoComplete="off"
+              className="min-h-12 rounded-[12px] border border-border-strong bg-surface px-3.5 text-[16px] text-text placeholder:text-muted"
+            />
+          </div>
+          {groups.map((g) => (
+            <Checks key={g.legend} legend={g.legend} options={g.options} checked={g.checked} onToggle={g.onToggle} />
+          ))}
+        </aside>
+      ) : null}
 
       <div className="flex min-w-0 flex-[4_1_640px] flex-col gap-5">
         <div className="flex flex-wrap items-center justify-between gap-3">

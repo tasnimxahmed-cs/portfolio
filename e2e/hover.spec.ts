@@ -184,18 +184,15 @@ test.describe("audit fixes", () => {
     await expect(page).toHaveURL(new RegExp(`${href}$`));
   });
 
-  test("the catalog keeps its search, filters and sort in the URL", async ({ page }) => {
-    await page.goto("/music/arrangements");
-    await page.getByLabel("Search").fill("moon");
-    await expect(page).toHaveURL(/[?&]q=moon/);
-    await expect(live(page).getByText("1 Arrangement", { exact: true })).toBeVisible();
-    await page.getByRole("combobox", { name: "Sort" }).selectOption("title");
-    await expect(page).toHaveURL(/[?&]sort=title/);
-
+  test("the catalog keeps its search and sort in the URL", async ({ page }) => {
+    // Production hides the search box while every filter is empty; links with ?q= still apply.
     await page.goto("/music/arrangements?q=moon&sort=title");
-    await expect(page.getByLabel("Search")).toHaveValue("moon");
     await expect(page.getByRole("combobox", { name: "Sort" })).toHaveValue("title");
     await expect(live(page).getByText("1 Arrangement", { exact: true })).toBeVisible();
+    await page.goto("/music/arrangements");
+    await page.getByRole("combobox", { name: "Sort" }).selectOption("title");
+    await expect(page).toHaveURL(/[?&]sort=title/);
+    await expect(live(page).getByText("3 Arrangements", { exact: true })).toBeVisible();
   });
 
   test("the sound pill's meters follow the pulse", async ({ page }) => {

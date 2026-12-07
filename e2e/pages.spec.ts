@@ -127,22 +127,20 @@ test.describe("/work/full-score screenshots", () => {
 });
 
 test.describe("arrangements", () => {
-  test("catalog search, filters and empty state", async ({ page }) => {
+  test("production hides filter groups that match nothing, and the sidebar with them", async ({ page }) => {
     await page.goto("/music/arrangements");
     const cards = page.locator("main article");
     await expect(cards).toHaveCount(3);
-    // One voicing today, so the Voicing filter stays hidden.
-    await expect(page.getByRole("group", { name: "Voicing" })).toHaveCount(0);
-    await page.getByLabel("Search").fill("bee gees");
-    await expect(cards).toHaveCount(1);
-    await expect(cards.first()).toContainText("How Deep Is Your Love");
-    // Options that match nothing say (0) and can't be picked.
-    await expect(page.getByLabel(/^Advanced/)).toBeDisabled();
-    await expect(page.getByLabel(/^Advanced/)).not.toBeChecked();
-    await page.getByLabel("Search").fill("no such song");
-    await expect(page.getByText("No arrangements match these filters.")).toBeVisible();
-    await page.getByRole("button", { name: "Clear Filters" }).click();
-    await expect(cards).toHaveCount(3);
+    // Every difficulty and feature is still unfilled, so every group counts 0.
+    await expect(page.getByRole("complementary", { name: "Filters" })).toHaveCount(0);
+    await expect(page.getByLabel("Search")).toHaveCount(0);
+    await expect(page.locator("main")).not.toContainText("(0)");
+    await expect(page.getByLabel("Sort")).toBeVisible();
+    // The cards take the full width of the catalog.
+    const catalog = (await page.getByRole("region", { name: "Catalog" }).boundingBox())!;
+    const card = (await cards.first().boundingBox())!;
+    expect(card.width).toBeGreaterThan(catalog.width - 60);
+    await expect(page.getByText("Details Coming Soon").first()).toBeVisible();
   });
 
   test("detail page has a disabled checkout and no price", async ({ page }) => {
