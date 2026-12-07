@@ -627,6 +627,45 @@ html[data-boot] .scope-static {
   }
 }
 
+/* Case study screenshots: a button that opens a native <dialog> lightbox. */
+.case-shot {
+  transition: border-color 150ms var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .case-shot:hover {
+    border-color: color-mix(in oklab, var(--glow) 55%, transparent);
+  }
+}
+.lightbox {
+  margin: auto;
+  max-width: min(1360px, 94vw);
+  max-height: 94dvh;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text);
+  opacity: 1;
+  transition: opacity 150ms var(--ease-out);
+  @starting-style {
+    opacity: 0;
+  }
+}
+.lightbox::backdrop {
+  background: color-mix(in oklab, var(--color-bg) 88%, transparent);
+}
+.lightbox-image {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: calc(94dvh - 56px);
+  object-fit: contain;
+}
+/* Page scroll stays put while a lightbox or the mobile menu is open. */
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+
 /* §9.5 Case study reading progress: off unless it can follow the scroll. */
 .reading-progress {
   display: none;

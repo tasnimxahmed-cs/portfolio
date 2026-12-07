@@ -1,5 +1,7 @@
 import * as runtime from "react/jsx-runtime";
 
+import { CaseFigure } from "@/components/case-figure";
+import { isShotName } from "@/lib/case-shots";
 import { cn } from "@/lib/utils";
 
 // Building blocks for case-study MDX (content/case-studies/*.mdx), styled per
@@ -39,12 +41,45 @@ function BoxGrid({ children }: { children: React.ReactNode }) {
   return <ul className="grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-4">{children}</ul>;
 }
 
-function Box({ title, children }: { title: string; children: React.ReactNode }) {
+function Box({ title, shot, children }: { title: string; shot?: string; children: React.ReactNode }) {
   return (
-    <li className="rounded-readout border bg-surface px-5 py-[18px]">
-      <h3 className="mb-1.5 font-display text-[20px] leading-tight font-semibold text-text">{title}</h3>
-      <p className="text-[16px] leading-[1.6]">{children}</p>
+    <li className="flex flex-col gap-4 rounded-readout border bg-surface px-5 py-[18px]">
+      <div>
+        <h3 className="mb-1.5 font-display text-[20px] leading-tight font-semibold text-text">{title}</h3>
+        <p className="text-[16px] leading-[1.6]">{children}</p>
+      </div>
+      {shot ? <Shot name={shot} size="card" /> : null}
     </li>
+  );
+}
+
+// Laid-out widths for next/image `sizes`: the section column is about 820px wide.
+const SHOT_SIZES = {
+  full: "(min-width: 1200px) 820px, (min-width: 768px) 68vw, 100vw",
+  narrow: "(min-width: 768px) 440px, 100vw",
+  side: "(min-width: 768px) 240px, 70vw",
+  card: "(min-width: 768px) 260px, 90vw",
+} as const;
+
+/** A case study screenshot by name (src/lib/case-shots.ts). */
+function Shot({ name, size = "full" }: { name: string; size?: keyof typeof SHOT_SIZES }) {
+  if (!isShotName(name)) throw new Error(`Unknown case study shot: ${name}`);
+  return (
+    <CaseFigure
+      name={name}
+      sizes={SHOT_SIZES[size]}
+      className={cn(size === "narrow" && "max-w-[440px]", size === "side" && "max-md:mx-auto max-md:max-w-[300px]")}
+    />
+  );
+}
+
+/** Content with a screenshot beside it from 768px (below it on phones). */
+function Beside({ shot, children }: { shot: string; children: React.ReactNode }) {
+  return (
+    <div className="grid items-start gap-6 md:grid-cols-[minmax(0,1fr)_240px]">
+      {children}
+      <Shot name={shot} size="side" />
+    </div>
   );
 }
 
@@ -158,7 +193,7 @@ function Timeline({ items }: { items: [string, string][] }) {
   );
 }
 
-const components = { Section, BoxGrid, Box, Flow, CodePanel, Points, Cuts, Callout, Timeline, pre: Pre, ul: List };
+const components = { Section, BoxGrid, Box, Shot, Beside, Flow, CodePanel, Points, Cuts, Callout, Timeline, pre: Pre, ul: List };
 
 export function MDXContent({ code }: { code: string }) {
   const Content = new Function(code)({ ...runtime }).default as React.ComponentType<{ components: typeof components }>;

@@ -189,6 +189,7 @@ const caseStudies = defineCollection({
     description: s.string().max(200),
     site: link,
     overview: s.array(s.object({ label: s.string(), value: s.string(), accent: s.boolean().default(false) })),
+    // A screenshot name from src/lib/case-shots.ts.
     hero: s.string(),
     results: s.array(
       s.object({ value: s.string(), label: s.string(), long: s.string().optional(), quiet: s.boolean().default(false) }),

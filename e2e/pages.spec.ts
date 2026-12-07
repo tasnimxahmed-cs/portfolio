@@ -99,6 +99,33 @@ test.describe("/work/full-score", () => {
   });
 });
 
+test.describe("/work/full-score screenshots", () => {
+  test("have reserved sizes, captions, and open in a lightbox that returns focus", async ({ page }) => {
+    await page.goto("/work/full-score");
+    const shots = page.locator("main figure button[aria-haspopup=dialog]");
+    await expect(shots).toHaveCount(6);
+    for (const img of await page.locator("main figure button img").all()) {
+      expect(Number(await img.getAttribute("width"))).toBeGreaterThan(0);
+      expect(Number(await img.getAttribute("height"))).toBeGreaterThan(0);
+    }
+    await expect(page.locator("main figure figcaption").first()).toHaveText("The public ticket page. Demo data.");
+
+    const hero = shots.first();
+    await hero.click();
+    const dialog = page.getByRole("dialog", { name: "The public ticket page. Demo data." });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole("img")).toHaveAttribute("alt", /public ticket page/);
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await expect(hero).toBeFocused();
+
+    await hero.click();
+    await dialog.getByRole("button", { name: "Close" }).click();
+    await expect(dialog).toBeHidden();
+    await expect(hero).toBeFocused();
+  });
+});
+
 test.describe("arrangements", () => {
   test("catalog search, filters and empty state", async ({ page }) => {
     await page.goto("/music/arrangements");

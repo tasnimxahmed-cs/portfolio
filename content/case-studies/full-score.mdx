@@ -12,7 +12,7 @@ overview:
   - { label: Timeline, value: "Apr 2026 – Present" }
   - { label: Stack, value: "Next.js 16, TypeScript, Postgres (Supabase), Clerk, Stripe, Resend" }
   - { label: Status, value: "● Live at Real Concerts", accent: true }
-hero: "TODO: Screenshot of the public ticket page (demo data)"
+hero: tickets-page
 results:
   - { value: 235+, label: Tickets Sold }
   - { value: ~$300 → ~$1k, label: Net Profit per Concert, long: "per-concert net profit grew from about $300 to about $1,000" }
@@ -34,12 +34,14 @@ Running a 14-person group meant tracking bookings, rehearsals, dues and ticket s
 
 <Section n="02" label="What I Built" title="One Platform, Three Audiences">
 
+<Beside shot="member-app">
 <BoxGrid>
   <Box title="Public Site and Tickets">Bookings, auditions, a searchable repertoire, a link-in-bio page, and ticket sales with live capacity, a price preview and QR check-in at the door.</Box>
   <Box title="Member App">An installable PWA with each member's dues balance, gig and rehearsal RSVPs, a drag-to-paint weekly availability grid, call sheets and push reminders.</Box>
   <Box title="Admin Console">A drag-and-drop CRM for bookings and auditions, rehearsal planning, an availability heatmap, event analytics and a preview hub for every email.</Box>
   <Box title="Finance Engine">Rehearsal costs split across the members who attended and posted to per-member ledgers. Statements, receipts and reminders go out through a retrying email queue, alongside treasury and cash-flow charts.</Box>
 </BoxGrid>
+</Beside>
 
 </Section>
 
@@ -61,6 +63,8 @@ Running a 14-person group meant tracking bookings, rehearsals, dues and ticket s
 
 Fees come from Stripe's balance transactions, so the event analytics match the Stripe Dashboard to the cent.
 
+<Shot name="confirmation-email" size="narrow" />
+
 </Section>
 
 <Section n="04" label="Hard Part 1" title="Payments You Can Trust at a Live Event">
@@ -79,6 +83,8 @@ await addToGuestRoster(order);              // recovered on the next delivery if
 ```
 
 </CodePanel>
+
+<Shot name="event-analytics" />
 
 </Section>
 
@@ -107,12 +113,14 @@ if (locked.length < expected) {
 
 </CodePanel>
 
+<Shot name="member-ledger" size="narrow" />
+
 </Section>
 
 <Section n="06" label="Details That Matter" title="Small Systems, Done Properly">
 
 <BoxGrid>
-  <Box title="Push Without Spam">Hourly reminder jobs write to a send log with a unique key before sending, so a retry can never notify anyone twice. Subscriptions only accept known push-service hosts, and dead endpoints are pruned.</Box>
+  <Box title="Push Without Spam" shot="push-optin">Hourly reminder jobs write to a send log with a unique key before sending, so a retry can never notify anyone twice. Subscriptions only accept known push-service hosts, and dead endpoints are pruned.</Box>
   <Box title="Private on Shared Phones">The service worker never caches signed-in pages, because a cache keyed by URL would show one member's data to the next person on the same phone. Signing out clears private caches and turns off push.</Box>
   <Box title="Fast on a Free Tier">Images are served through a same-origin proxy versioned by each deploy. They load blur-first, and the 2× version is fetched only when the screen needs it. The hero video picks one of three encodes by screen size.{/* CONFIRM with Tas before adding (not in the code or commits): "after hitting 75% of the free image-optimization quota" */}</Box>
 </BoxGrid>

@@ -6,7 +6,8 @@ import { caseStudies } from "#content";
 import { MDXContent } from "@/components/case-study";
 import { PageTransition, SharedTitle } from "@/components/page-transition";
 import { projectTitleName } from "@/lib/shared-names";
-import { Fact } from "@/components/todo";
+import { CaseFigure } from "@/components/case-figure";
+import { isShotName } from "@/lib/case-shots";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -75,19 +76,9 @@ export default async function CaseStudyPage({ params }: PageProps<"/work/[slug]"
         </header>
 
         <div className="wrap pt-12">
-          <figure className="theme-dark relative flex aspect-[16/8] items-center justify-center overflow-hidden rounded-photo border bg-scope max-sm:aspect-[4/3]">
-            <svg viewBox="0 0 1200 600" preserveAspectRatio="none" className="absolute inset-0 size-full" aria-hidden="true">
-              <defs>
-                <pattern id="case-grid" width="60" height="30" patternUnits="userSpaceOnUse">
-                  <path d="M60 0H0V30" fill="none" className="stroke-grid" />
-                </pattern>
-              </defs>
-              <rect width="1200" height="600" fill="url(#case-grid)" />
-            </svg>
-            <figcaption className="relative px-6 text-center">
-              <Fact value={study.hero} missing="hero screenshot" />
-            </figcaption>
-          </figure>
+          {isShotName(study.hero) ? (
+            <CaseFigure name={study.hero} sizes="(min-width: 1200px) 1152px, 100vw" eager />
+          ) : null}
         </div>
 
         <section aria-label="Results" className="wrap flex flex-wrap gap-6 pt-12">
