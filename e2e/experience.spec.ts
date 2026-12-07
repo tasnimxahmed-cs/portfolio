@@ -224,6 +224,9 @@ test.describe("environment and scroll moments", () => {
     expect(await scale()).toBeLessThan(0.05);
     await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight / 2, behavior: "instant" }));
     await expect.poll(scale).toBeGreaterThan(0.3);
+    // One line at the viewport top, outside the content flow (not a stray rule mid-page).
+    await expect(bar).toHaveCSS("position", "fixed");
+    expect((await bar.boundingBox())!.y).toBe(0);
   });
 
   test("shows every scroll moment's final state when motion is reduced", async ({ page }, info) => {

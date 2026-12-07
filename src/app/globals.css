@@ -682,13 +682,15 @@ html:has(dialog[open]) {
     animation: backdrop-drift linear both;
     animation-timeline: scroll(root block);
   }
+  /* Fixed to the top of the viewport, outside the content flow. A capture
+     stitched from screenfuls would show it in every tile, so pnpm record hides it. */
   html[data-motion="full"] .reading-progress {
     display: block;
-    position: sticky;
-    top: 0;
-    z-index: 20;
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 30;
     height: 2px;
-    margin-bottom: -2px;
+    pointer-events: none;
     background: var(--color-ch1);
     transform-origin: left;
     animation: grow-x linear both;

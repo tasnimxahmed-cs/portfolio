@@ -54,6 +54,9 @@ async function stitched(page: Page, file: string) {
     scrollHeight: document.documentElement.scrollHeight,
   }));
   const width = page.viewportSize()!.width;
+  // The case study's reading-progress bar is fixed to the viewport top, so every
+  // tile would show it at a new length: hidden here, captured on its own in extras.
+  await page.addStyleTag({ content: ".reading-progress { visibility: hidden !important; }" });
   const tiles: { top: number; png: string }[] = [];
   for (let y = 0; ; y += vh) {
     const top = Math.min(y, scrollHeight - vh);
@@ -93,6 +96,17 @@ async function extras(browser: Browser) {
   await ready(calmPage, "/");
   await stitched(calmPage, join(out, "home-1440-reduced-motion.png"));
   await calm.close();
+
+  // The case study's reading-progress bar mid-scroll: one 2px line at the viewport top.
+  const reading = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: "dark" });
+  const readingPage = await reading.newPage();
+  await ready(readingPage, "/work/full-score");
+  await readingPage.evaluate(() => window.scrollTo({ top: (document.documentElement.scrollHeight - innerHeight) * 0.4, behavior: "instant" }));
+  await wait(400);
+  const readingFile = join(out, "case-1440-reading-progress.png");
+  await readingPage.screenshot({ path: readingFile });
+  log(readingFile);
+  await reading.close();
 
   // A /work card under the pointer (border, lift, spotlight, drifting wave, filled number, arrow).
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: "dark" });
