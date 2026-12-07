@@ -23,15 +23,19 @@ async function axe(page: Page) {
 
 for (const route of ROUTES) {
   test.describe(route.path, () => {
-    test("has no axe violations, one H1 and no sideways scroll", async ({ page }) => {
+    test("has no axe violations, one H1 and no sideways scroll", async ({ page, isMobile }) => {
       await page.goto(route.path);
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(route.h1);
       expect(await axe(page)).toEqual([]);
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       expect(overflow).toBeLessThanOrEqual(0);
       // The current section is marked in the shared nav.
+      // On phones the links live in the Menu sheet, which gets its own axe pass.
       if (route.path.startsWith("/work")) {
-        await expect(page.getByRole("banner").getByRole("link", { name: "Work" })).toHaveAttribute("aria-current", "page");
+        if (isMobile) await page.getByRole("button", { name: "Menu" }).click();
+        const nav = isMobile ? page.getByRole("dialog", { name: "Menu" }) : page.getByRole("banner");
+        await expect(nav.getByRole("link", { name: /^Work/ })).toHaveAttribute("aria-current", "page");
+        if (isMobile) expect(await axe(page)).toEqual([]);
       }
     });
   });
@@ -86,9 +90,12 @@ test.describe("/work filters", () => {
 });
 
 test.describe("/work/full-score", () => {
-  test("has sections 01–07, no code links, and links on to HuLA", async ({ page }) => {
+  test("has sections 01–09, the scale strip, no code links, and links on to HuLA", async ({ page }) => {
     await page.goto("/work/full-score");
-    await expect(page.locator("article h2")).toHaveCount(7);
+    await expect(page.locator("article h2")).toHaveCount(9);
+    await expect(page.getByRole("list", { name: "Scale" }).getByRole("listitem")).toHaveCount(5);
+    await expect(page.locator("main")).not.toContainText("32 Commits");
+    await expect(page.locator("main")).not.toContainText("Known Gaps");
     await expect(page.locator('main a[href*="github.com"]')).toHaveCount(0);
     await expect(page.getByRole("link", { name: /View Code/ })).toHaveCount(0);
     await expect(page.getByRole("link", { name: /Visit fullscorenyc\.com/ })).toHaveAttribute("href", "https://www.fullscorenyc.com");
@@ -96,23 +103,48 @@ test.describe("/work/full-score", () => {
   });
 });
 
+test.describe("/work/full-score screenshots", () => {
+  test("have reserved sizes, captions, and open in a lightbox that returns focus", async ({ page }) => {
+    await page.goto("/work/full-score");
+    const shots = page.locator("main figure button[aria-haspopup=dialog]");
+    await expect(shots).toHaveCount(6);
+    for (const img of await page.locator("main figure button img").all()) {
+      expect(Number(await img.getAttribute("width"))).toBeGreaterThan(0);
+      expect(Number(await img.getAttribute("height"))).toBeGreaterThan(0);
+    }
+    await expect(page.locator("main figure figcaption").first()).toHaveText("The public ticket page. Demo data.");
+
+    const hero = shots.first();
+    await hero.click();
+    const dialog = page.getByRole("dialog", { name: "The public ticket page. Demo data." });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole("img")).toHaveAttribute("alt", /public ticket page/);
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await expect(hero).toBeFocused();
+
+    await hero.click();
+    await dialog.getByRole("button", { name: "Close" }).click();
+    await expect(dialog).toBeHidden();
+    await expect(hero).toBeFocused();
+  });
+});
+
 test.describe("arrangements", () => {
-  test("catalog search, filters and empty state", async ({ page }) => {
+  test("production hides filter groups that match nothing, and the sidebar with them", async ({ page }) => {
     await page.goto("/music/arrangements");
     const cards = page.locator("main article");
     await expect(cards).toHaveCount(3);
-    // One voicing today, so the Voicing filter stays hidden.
-    await expect(page.getByRole("group", { name: "Voicing" })).toHaveCount(0);
-    await page.getByLabel("Search").fill("bee gees");
-    await expect(cards).toHaveCount(1);
-    await expect(cards.first()).toContainText("How Deep Is Your Love");
-    // Options that match nothing say (0) and can't be picked.
-    await expect(page.getByLabel(/^Advanced/)).toBeDisabled();
-    await expect(page.getByLabel(/^Advanced/)).not.toBeChecked();
-    await page.getByLabel("Search").fill("no such song");
-    await expect(page.getByText("No arrangements match these filters.")).toBeVisible();
-    await page.getByRole("button", { name: "Clear Filters" }).click();
-    await expect(cards).toHaveCount(3);
+    // Every difficulty and feature is still unfilled, so every group counts 0.
+    await expect(page.getByRole("complementary", { name: "Filters" })).toHaveCount(0);
+    await expect(page.getByLabel("Search")).toHaveCount(0);
+    await expect(page.locator("main")).not.toContainText("(0)");
+    await expect(page.getByLabel("Sort")).toBeVisible();
+    // The cards take the full width of the catalog.
+    const catalog = (await page.getByRole("region", { name: "Catalog" }).boundingBox())!;
+    const card = (await cards.first().boundingBox())!;
+    expect(card.width).toBeGreaterThan(catalog.width - 60);
+    await expect(page.getByText("Details Coming Soon").first()).toBeVisible();
   });
 
   test("detail page has a disabled checkout and no price", async ({ page }) => {

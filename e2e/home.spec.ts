@@ -9,8 +9,6 @@ test.describe("home page", () => {
   });
 
   test("has no axe violations (WCAG 2.2 AA)", async ({ page }) => {
-    // Let any heading decode finish, so contrast is checked on the final state.
-    await expect(page.locator(".is-decoding")).toHaveCount(0);
     const results = await new AxeBuilder({ page }).withTags(WCAG).analyze();
     expect(results.violations.map((v) => `${v.id}: ${v.nodes.length} node(s)`)).toEqual([]);
   });
@@ -39,7 +37,10 @@ test.describe("home page", () => {
     await expect(titles).toHaveText(["Full Score A Cappella", "HuLA · Hunter Logic App", "Thurman Plate"]);
   });
 
-  test("keeps sound off until a click, and remembers the choice", async ({ page }) => {
+  test("keeps sound off until a click, and remembers the choice", async ({ page, isMobile }) => {
+    // On phones the Sound toggle lives in the Menu sheet.
+    const openMenu = async () => isMobile && (await page.getByRole("button", { name: "Menu" }).click());
+    await openMenu();
     const toggle = page.getByRole("button", { name: /^Sound (On|Off)$/ });
     await expect(toggle).toHaveText("Sound Off");
     await expect(toggle).toHaveAttribute("aria-pressed", "false");
@@ -47,6 +48,7 @@ test.describe("home page", () => {
     await expect(toggle).toHaveText("Sound On");
     await expect(toggle).toHaveAttribute("aria-pressed", "true");
     await page.reload();
+    await openMenu();
     await expect(page.getByRole("button", { name: "Sound On" })).toBeVisible();
   });
 
@@ -76,44 +78,57 @@ test.describe("home page", () => {
     const after = await slot.boundingBox();
     expect(Math.round(after!.height)).toBe(152);
     expect(after!.height).toBeCloseTo(before!.height, 1);
+    // DESIGN.md §4: below 152px Spotify drops to its 80px compact player.
+    const height = await frame.evaluate((el) => el.getBoundingClientRect().height);
+    expect(height).toBe(152);
+    await expect(frame).toHaveAttribute("height", "152");
   });
 
-  test("plays the hero pads and toggles the beat", async ({ page }) => {
+  test("plays my beatbox phrase from one control, after a click", async ({ page }) => {
     const audio: string[] = [];
-    page.on("request", (r) => r.url().includes("/audio/vp/web/") && audio.push(new URL(r.url()).pathname));
-    const pads = page.getByRole("group", { name: "Play My Samples" });
-    await pads.getByRole("button", { name: /CH2 Snare/ }).click();
-    await expect.poll(() => audio.some((u) => u.includes("k-snare"))).toBe(true);
-    await expect(page.getByRole("button", { name: "Sound On" })).toBeVisible();
-
-    const beat = page.getByRole("button", { name: /Play Beat/ });
-    await expect(beat).toHaveAttribute("aria-keyshortcuts", "Space");
-    await beat.click();
-    await expect(beat).toHaveAttribute("aria-pressed", "true");
-    await beat.click();
-    await expect(beat).toHaveAttribute("aria-pressed", "false");
-  });
-
-  test("plays pads from the keyboard only while the scope has focus", async ({ page, isMobile }) => {
-    test.skip(!!isMobile, "Keyboard test");
-    const audio: string[] = [];
-    page.on("request", (r) => r.url().includes("/audio/vp/web/") && audio.push(new URL(r.url()).pathname));
-    const beat = page.getByRole("button", { name: /Play Beat/ });
-    // From the page itself, letters and Space stay the browser's (WCAG 2.1.4).
-    await page.locator("body").click({ position: { x: 5, y: 600 } });
-    await page.keyboard.press("h");
-    await page.keyboard.press("Space");
+    page.on("request", (r) => r.url().includes("/audio/") && audio.push(new URL(r.url()).pathname));
+    const scope = page.locator("#top .scope-root");
+    // DESIGN.md §9.3: one control, no pads, no shortcuts.
+    await expect(scope.getByRole("button")).toHaveCount(1);
+    const hear = scope.getByRole("button", { name: "Hear my beatbox: a 2-bar phrase made from my own samples" });
+    await expect(hear).toHaveText("▶Hear My Beatbox");
+    await expect(hear).not.toHaveAttribute("aria-keyshortcuts", /.*/);
     await page.waitForTimeout(300);
     expect(audio).toEqual([]);
-    await expect(beat).toHaveAttribute("aria-pressed", "false");
-    // After clicking the scope, they play.
-    await page.locator("#top .scope-root").click({ position: { x: 5, y: 40 } });
-    await page.keyboard.press("h");
-    await expect.poll(() => audio.some((u) => u.includes("hi-hat"))).toBe(true);
-    await page.keyboard.press("Space");
-    await expect(beat).toHaveAttribute("aria-pressed", "true");
-    await page.keyboard.press("Space");
-    await expect(beat).toHaveAttribute("aria-pressed", "false");
+
+    await hear.click();
+    const control = scope.locator(".scope-play");
+    await expect(control).toHaveAttribute("data-playing", "true");
+    await expect(control).toHaveAccessibleName("Stop my beatbox");
+    await expect(control).toHaveText("■Stop");
+    await expect.poll(() => audio.some((u) => /\/audio\/vp\/web\/phrase\.(ogg|m4a)$/.test(u))).toBe(true);
+    await expect(page.getByRole("button", { name: "Sound On", includeHidden: true }).first()).toBeAttached();
+    await control.click();
+    await expect(control).not.toHaveAttribute("data-playing", /.*/);
+    await expect(hear).toHaveText("▶Hear My Beatbox");
+  });
+
+  test("returns to Hear My Beatbox when the phrase ends", async ({ page }) => {
+    const control = page.locator("#top .scope-play");
+    await control.click();
+    await expect(control).toHaveAttribute("data-playing", "true");
+    // The phrase is 2 bars at 96 BPM: 5 s.
+    await expect(control).not.toHaveAttribute("data-playing", /.*/, { timeout: 15_000 });
+    await expect(control).toHaveAccessibleName(/^Hear my beatbox/);
+  });
+
+  test("reads the trace under the pointer with the probe", async ({ page, isMobile }) => {
+    test.skip(!!isMobile, "The probe is for fine pointers only");
+    const scope = page.locator("#top .scope-root");
+    const probe = scope.locator(".scope-probe");
+    await expect(scope).toHaveCSS("cursor", "crosshair");
+    await expect(probe).toHaveCSS("opacity", "0");
+    const box = (await scope.boundingBox())!;
+    await page.mouse.move(box.x + box.width * 0.4, box.y + box.height * 0.5);
+    await expect(probe).toHaveCSS("opacity", "1");
+    await expect(probe).toHaveText(/^t \d+ ms · [+−]\d\.\d\d$/);
+    await page.mouse.move(box.x + box.width * 0.4, box.y + box.height + 200);
+    await expect(probe).toHaveCSS("opacity", "0");
   });
 
   test("remembers the footer motion choice", async ({ page }) => {
@@ -144,10 +159,12 @@ test.describe("home page", () => {
 test("shows the trace without animation when motion is reduced", async ({ page }, info) => {
   test.skip(info.project.name !== "reduced-motion", "Reduced-motion project only");
   await page.goto("/");
-  const clip = await page.locator("#scope-ch1").evaluate((el) => getComputedStyle(el).clipPath);
+  const clip = await page.locator(".scope-static").evaluate((el) => getComputedStyle(el).clipPath);
   // Fully drawn: no clip, or an inset whose values are all zero (e.g. "inset(0px 0% 0px 0px)").
   const values = clip.match(/-?\d+(\.\d+)?/g) ?? [];
   expect(clip === "none" || values.every((v) => Number(v) === 0), `clip-path was ${clip}`).toBe(true);
+  // No idle drift, and no scroll-linked flatline.
+  await expect(page.locator(".scope-drift").first()).toHaveCSS("animation-name", "none");
   await page.mouse.wheel(0, 3000);
   await expect(page.locator("#music .card").first()).toHaveCSS("opacity", "1");
 });

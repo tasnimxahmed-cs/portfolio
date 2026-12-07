@@ -30,10 +30,25 @@ function count(el: HTMLElement, value: string, ms: number, done: () => void) {
   });
 }
 
-function animate(el: HTMLElement) {
+/** "~$300 → ~$1k" → "~$0": the first value at zero. */
+function startText(value: string) {
+  const match = NUMBER.exec(value.split("→")[0].trim());
+  return match ? `${match[1]}0${match[3]}` : value;
+}
+
+/**
+ * Shows the starting value (in the final value's width) until the stat enters,
+ * so the first frame it's visible never shows the final number and then drops.
+ */
+function prime(el: HTMLElement) {
   const original = el.textContent ?? "";
   el.style.display = "inline-block";
   el.style.minWidth = `${el.getBoundingClientRect().width}px`;
+  el.textContent = startText(original);
+  return original;
+}
+
+function animate(el: HTMLElement, original: string) {
   const restore = () => {
     el.textContent = original;
     el.style.display = el.style.minWidth = "";
@@ -83,9 +98,23 @@ function animate(el: HTMLElement) {
 export function mount() {
   const running = new Set<() => void>();
   const targets = [...document.querySelectorAll<HTMLElement>("[data-countup]")].filter((el) => !alreadyVisible(el));
-  const stopObserving = onceInView(targets, (el) => running.add(animate(el)), "0px 0px -20% 0px");
+  const finals = new Map(targets.map((el) => [el, prime(el)]));
+  // Start on the first visible pixel, from the primed starting value.
+  const stopObserving = onceInView(
+    targets,
+    (el) => {
+      running.add(animate(el, finals.get(el)!));
+      finals.delete(el);
+    },
+    "0px",
+  );
   return () => {
     stopObserving();
     for (const stop of running) stop();
+    // Stats that never entered go back to their real text.
+    for (const [el, original] of finals) {
+      el.textContent = original;
+      el.style.display = el.style.minWidth = "";
+    }
   };
 }

@@ -53,3 +53,18 @@ export function litPath({ illumination, waxing }: Pick<MoonPhase, "illumination"
   const rx = Math.round(r * Math.abs(1 - 2 * illumination) * 10) / 10;
   return `M${top} A${r} ${r} 0 0 ${limbSweep} ${bottom} A${rx} ${r} 0 0 ${terminatorSweep} ${top} Z`;
 }
+
+/** Whole days until the next full moon (0 when it is full tonight). */
+export function daysUntilFull({ age }: Pick<MoonPhase, "age">) {
+  const half = SYNODIC_MONTH / 2;
+  const days = (half - age + SYNODIC_MONTH) % SYNODIC_MONTH;
+  // Within half a day either side of full counts as tonight.
+  return days > SYNODIC_MONTH - 0.5 ? 0 : Math.round(days);
+}
+
+/** The footer tooltip line (DESIGN.md §9.8): "Waning Crescent · 13% Lit · Full Moon in 9 Days". */
+export function moonTooltip(moon: MoonPhase) {
+  const days = daysUntilFull(moon);
+  const full = days === 0 ? "Full Moon Tonight" : `Full Moon in ${days} ${days === 1 ? "Day" : "Days"}`;
+  return `${moon.name} · ${moon.percent}% Lit · ${full}`;
+}

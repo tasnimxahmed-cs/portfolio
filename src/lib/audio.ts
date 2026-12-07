@@ -1,9 +1,9 @@
-// Web Audio engine for the voice samples (DESIGN.md §6, §9.2).
+// Web Audio engine for the voice samples (DESIGN.md §6, §9.3).
 // Loaded with a dynamic import on the first interaction, so it never ships in
 // the initial bundle. Samples decode on first use only; nothing autoplays.
 //
-// Graph: source → channel gain → channel analyser → master → destination.
-// Kicks route to CH1 (Software, mint); everything else to CH2 (A Cappella, amber).
+// Graph: source → analyser → master → destination. One analyser feeds the
+// hero's live scope, --pulse and the spectrum bars.
 import { isSoundOn, subscribeSound } from "@/lib/sound-store";
 
 export type SampleName =
@@ -17,48 +17,27 @@ export type SampleName =
   | "crash-long"
   | "throat-kick";
 
-export type Channel = "ch1" | "ch2";
-
-export const CHANNEL_OF: Record<SampleName, Channel> = {
-  kick: "ch1",
-  "throat-kick": "ch1",
-  "k-snare": "ch2",
-  "pf-snare": "ch2",
-  "hi-hat": "ch2",
-  peh: "ch2",
-  ride: "ch2",
-  "crash-short": "ch2",
-  "crash-long": "ch2",
-};
-
-interface ChannelNodes {
-  gain: GainNode;
-  analyser: AnalyserNode;
-}
+/** Everything in public/audio/vp/web/: the samples plus the pre-rendered hero phrase. */
+export type SoundName = SampleName | "phrase";
 
 let ctx: AudioContext | undefined;
 let master: GainNode | undefined;
-let channels: Record<Channel, ChannelNodes> | undefined;
+let analyserNode: AnalyserNode | undefined;
 let busyUntil = 0;
-const buffers = new Map<SampleName, Promise<AudioBuffer>>();
+let phrase: AudioBufferSourceNode | undefined;
+const buffers = new Map<SoundName, Promise<AudioBuffer>>();
 const active = new Set<AudioBufferSourceNode>();
-const playListeners = new Set<(name: SampleName, at: number) => void>();
+const playListeners = new Set<(name: SoundName, at: number) => void>();
 
 function context(): AudioContext {
   if (!ctx) {
     ctx = new AudioContext({ latencyHint: "interactive" });
     master = ctx.createGain();
     master.connect(ctx.destination);
-    const make = (): ChannelNodes => {
-      const gain = ctx!.createGain();
-      const analyser = ctx!.createAnalyser();
-      analyser.fftSize = 2048;
-      analyser.smoothingTimeConstant = 0.6;
-      gain.connect(analyser);
-      analyser.connect(master!);
-      return { gain, analyser };
-    };
-    channels = { ch1: make(), ch2: make() };
+    analyserNode = ctx.createAnalyser();
+    analyserNode.fftSize = 2048;
+    analyserNode.smoothingTimeConstant = 0.6;
+    analyserNode.connect(master);
     // Turning sound off silences anything still ringing.
     subscribeSound(() => {
       if (!isSoundOn()) stopAll();
@@ -68,14 +47,14 @@ function context(): AudioContext {
   return ctx;
 }
 
-function candidates(name: SampleName): string[] {
+function candidates(name: SoundName): string[] {
   const probe = document.createElement("audio");
   const urls = [`/audio/vp/web/${name}.m4a`];
   if (probe.canPlayType('audio/ogg; codecs="opus"')) urls.unshift(`/audio/vp/web/${name}.ogg`);
   return urls;
 }
 
-async function decode(name: SampleName): Promise<AudioBuffer> {
+async function decode(name: SoundName): Promise<AudioBuffer> {
   let lastError: unknown;
   for (const url of candidates(name)) {
     try {
@@ -89,7 +68,7 @@ async function decode(name: SampleName): Promise<AudioBuffer> {
   throw lastError;
 }
 
-export function load(name: SampleName): Promise<AudioBuffer> {
+export function load(name: SoundName): Promise<AudioBuffer> {
   let pending = buffers.get(name);
   if (!pending) {
     pending = decode(name);
@@ -103,47 +82,77 @@ export function now(): number {
   return context().currentTime;
 }
 
-/** The per-channel analysers, for the live scope and the --pulse variable. */
-export function analysers(): Record<Channel, AnalyserNode> {
+/** The one analyser, for the live scope, --pulse and the spectrum bars. */
+export function analyser(): AnalyserNode {
   context();
-  return { ch1: channels!.ch1.analyser, ch2: channels!.ch2.analyser };
+  return analyserNode!;
 }
 
-/** True while a sample is sounding (or scheduled to), plus `tailSeconds`. */
+/** True while a sound is playing (or scheduled to), plus `tailSeconds`. */
 export function isBusy(tailSeconds = 0): boolean {
   return !!ctx && ctx.currentTime < busyUntil + tailSeconds;
 }
 
-/** Notified whenever a sample is started, with its AudioContext start time. */
-export function onPlay(listener: (name: SampleName, at: number) => void) {
+/** Notified whenever a sound is started, with its AudioContext start time. */
+export function onPlay(listener: (name: SoundName, at: number) => void) {
   playListeners.add(listener);
   return () => void playListeners.delete(listener);
 }
 
-/** Plays a sample on its channel, optionally at an AudioContext time. */
-export async function play(name: SampleName, when?: number) {
+async function start(name: SoundName, when?: number) {
   const c = context();
   const buffer = await load(name);
   const source = c.createBufferSource();
   source.buffer = buffer;
-  source.connect(channels![CHANNEL_OF[name]].gain);
+  source.connect(analyserNode!);
   const at = Math.max(when ?? c.currentTime, c.currentTime);
   source.start(at);
   busyUntil = Math.max(busyUntil, at + buffer.duration);
   active.add(source);
-  source.onended = () => active.delete(source);
+  source.addEventListener("ended", () => {
+    active.delete(source);
+    // A sound stopped early shouldn't keep the scope and pulse awake.
+    if (active.size === 0) busyUntil = Math.min(busyUntil, c.currentTime);
+  });
   for (const listener of playListeners) listener(name, at);
-  return { at, duration: buffer.duration };
+  return { source, at, duration: buffer.duration };
+}
+
+/** Plays a sample, optionally at an AudioContext time. */
+export async function play(name: SampleName, when?: number) {
+  const { at, duration } = await start(name, when);
+  return { at, duration };
+}
+
+/**
+ * Plays the hero phrase once (DESIGN.md §9.3). `ended` resolves when it
+ * finishes or is stopped (by `stop`, the Sound pill or another phrase).
+ */
+export async function playPhrase() {
+  stopPhrase();
+  const { source } = await start("phrase");
+  phrase = source;
+  const ended = new Promise<void>((resolve) => source.addEventListener("ended", () => resolve(), { once: true }));
+  void ended.then(() => {
+    if (phrase === source) phrase = undefined;
+  });
+  return { ended, stop: () => stopSource(source) };
+}
+
+export function stopPhrase() {
+  if (phrase) stopSource(phrase);
+}
+
+function stopSource(source: AudioBufferSourceNode) {
+  try {
+    source.stop();
+  } catch {
+    // Already stopped.
+  }
 }
 
 export function stopAll() {
-  for (const source of active) {
-    try {
-      source.stop();
-    } catch {
-      // Already stopped.
-    }
-  }
+  for (const source of active) stopSource(source);
   active.clear();
   busyUntil = ctx?.currentTime ?? 0;
 }

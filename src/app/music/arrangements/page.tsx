@@ -2,8 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { type Arrangement, arrangementsPage as page } from "#content";
-import { PageTransition } from "@/components/page-transition";
-import { Fact, isTodo, Todo } from "@/components/todo";
+import { PageTransition, SharedTitle } from "@/components/page-transition";
+import { arrangementTitleName } from "@/lib/shared-names";
+import { DemoPlayer } from "@/components/demo-player";
+import { Fact, isTodo, SHOW_TODOS, TodoOrSoon } from "@/components/todo";
 import { buttonVariants } from "@/components/ui/button";
 import { coverBars, demoWave, sortedArrangements, voicingLabel } from "@/lib/arrangements";
 import { cn } from "@/lib/utils";
@@ -22,16 +24,27 @@ const flag = (value: boolean | string) => value === true;
 function Card({ a }: { a: Arrangement }) {
   const voicing = voicingLabel(a);
   return (
-    <article aria-labelledby={`${a.slug}-title`} className="card flex-row flex-wrap items-center gap-x-7 gap-y-5 p-6">
+    <article
+      aria-labelledby={`${a.slug}-title`}
+      data-ch="ch2"
+      className="card hover-card flex-row flex-wrap items-center gap-x-7 gap-y-5 p-6"
+    >
+      <span aria-hidden="true" className="card-spot" />
       <div aria-hidden="true" className="theme-dark flex h-[120px] flex-[0_0_120px] items-end gap-[3px] rounded-[14px] border bg-scope p-3.5">
         {coverBars(a.order).map((h, i) => (
           <div key={i} className="flex-1 rounded-[2px] bg-ch2 opacity-85" style={{ height: h }} />
         ))}
       </div>
       <div className="flex min-w-0 flex-[1_1_280px] flex-col gap-2.5">
-        <p className="label text-ch2">● {a.status}</p>
+        <p className="label text-ch2">
+          <span aria-hidden="true">●</span> {a.status}
+        </p>
         <h2 id={`${a.slug}-title`} className="font-display text-[28px] leading-tight font-semibold tracking-[-0.02em]">
-          {a.title} <span className="text-[18px] font-normal text-muted">· {a.artist}</span>
+          {/* inline-block: a named element must be one box, or the transition is skipped. */}
+          <SharedTitle name={arrangementTitleName(a.slug)}>
+            <span className="inline-block">{a.title}</span>
+          </SharedTitle>{" "}
+          <span className="text-[18px] font-normal text-muted">· {a.artist}</span>
         </h2>
         <ul aria-label="Details" className="flex flex-wrap gap-2">
           <li className="chip">{voicing.short}</li>
@@ -41,34 +54,26 @@ function Card({ a }: { a: Arrangement }) {
               ["difficulty", a.difficulty],
               ["length", a.length],
             ] as const
-          ).map(([key, v]) => (
+          )
+            .filter(([, v]) => SHOW_TODOS || !isTodo(v))
+            .map(([key, v]) => (
             <li key={key} className={isTodo(v) ? undefined : "chip"}>
               <Fact value={v} missing={key} />
             </li>
           ))}
         </ul>
-        <div className="mt-1 flex items-center gap-3">
-          <button
-            type="button"
-            disabled
-            aria-label={`Play the demo snippet of ${a.title} (coming soon)`}
-            className="grid size-11 flex-none place-items-center rounded-full border border-ch2 opacity-50"
-          >
-            <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
-              <path d="M4 2l10 6-10 6z" className="fill-ch2" />
-            </svg>
-          </button>
-          <svg viewBox="0 0 300 36" preserveAspectRatio="none" className="h-9 min-w-[120px] flex-1" aria-hidden="true">
-            <path d={demoWave(a.order)} fill="none" strokeWidth="1.5" className="stroke-ch2-dim" />
-          </svg>
-          <span className="text-small">
-            <Todo>demo snippet</Todo>
-          </span>
-        </div>
+        <DemoPlayer
+          title={a.title}
+          src={isTodo(a.preview) ? undefined : a.preview}
+          wave={{ d: demoWave(a.order), width: 300, height: 36 }}
+          size="card"
+          todo={<TodoOrSoon>demo snippet</TodoOrSoon>}
+          className="above mt-1"
+        />
       </div>
       <div className="flex flex-[0_1_200px] flex-col items-stretch gap-2.5 max-sm:flex-[1_1_100%]">
-        <Link href={`/music/arrangements/${a.slug}`} className={buttonVariants({ variant: "ch2" })}>
-          View Arrangement <span aria-hidden="true">→</span>
+        <Link href={`/music/arrangements/${a.slug}`} className={buttonVariants({ variant: "ch2" }, "stretched")}>
+          View Arrangement <span aria-hidden="true" className="link-arrow">→</span>
         </Link>
       </div>
     </article>
@@ -93,7 +98,7 @@ export default function ArrangementsPage() {
 
   return (
     <PageTransition>
-      <main id="main">
+      <main id="main" data-channel="ch2">
         <section className="wrap flex flex-wrap items-end justify-between gap-6 pt-14 pb-10 md:pt-20">
           <div className="flex max-w-[720px] flex-col gap-4">
             <nav aria-label="Breadcrumb" className="label text-muted">
@@ -114,7 +119,8 @@ export default function ArrangementsPage() {
           </Link>
         </section>
 
-        <Catalog items={items} />
+        {/* In production, filter groups that match nothing are hidden (and the whole sidebar with them). */}
+        <Catalog items={items} hideEmptyFilters={!SHOW_TODOS} />
 
         <section aria-labelledby="how-buying" className="border-y bg-bg-band">
           <div className="wrap flex flex-col gap-7 py-[72px] md:py-20">
@@ -131,7 +137,7 @@ export default function ArrangementsPage() {
                     {String(i + 1).padStart(2, "0")} · {step.label}
                   </p>
                   <h3 className="mt-2.5 mb-1.5 font-display text-[20px] font-semibold">{step.title}</h3>
-                  <p className="text-small text-text-2">{isTodo(step.text) ? <Todo>{step.text}</Todo> : step.text}</p>
+                  <p className="text-small text-text-2">{isTodo(step.text) ? <TodoOrSoon>{step.text}</TodoOrSoon> : step.text}</p>
                 </li>
               ))}
             </ol>

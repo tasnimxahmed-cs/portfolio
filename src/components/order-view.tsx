@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { PageTransition } from "@/components/page-transition";
-import { Fact, Todo } from "@/components/todo";
+import { ComingSoon, Fact, isTodo, SHOW_TODOS, Todo } from "@/components/todo";
 import { buttonVariants } from "@/components/ui/button";
 import { orderAck } from "@/lib/waves";
 
@@ -118,14 +118,18 @@ export function OrderView({
               <h2 id="license-title" className="label text-muted">
                 Your License
               </h2>
-              <p className="text-text-2">
-                <Fact value={order.license} missing="license summary" />{" "}
-                Licensed to{" "}
-                <strong className="text-text">
-                  <Fact value={order.licensee} missing="group name" />
-                </strong>
-                .
-              </p>
+              {SHOW_TODOS || !(isTodo(order.license) || isTodo(order.licensee)) ? (
+                <p className="text-text-2">
+                  <Fact value={order.license} missing="license summary" />{" "}
+                  Licensed to{" "}
+                  <strong className="text-text">
+                    <Fact value={order.licensee} missing="group name" />
+                  </strong>
+                  .
+                </p>
+              ) : (
+                <ComingSoon />
+              )}
               <Link
                 href="/licenses"
                 className="inline-flex min-h-11 items-center self-start text-small text-ch2 decoration-ch2 hover:text-ch2"
@@ -146,17 +150,17 @@ export function OrderView({
               <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2.5 text-small">
                 <dt className="text-muted">Order</dt>
                 <dd className="font-mono">
-                  <Fact value={order.orderNumber} missing="order number" />
+                  <Fact value={order.orderNumber} missing="order number" fallback="—" />
                 </dd>
                 <dt className="text-muted">Date</dt>
                 <dd>
-                  <Fact value={order.date} missing="order date" />
+                  <Fact value={order.date} missing="order date" fallback="—" />
                 </dd>
                 <dt className="text-muted">Email</dt>
                 <dd>{order.maskedEmail}</dd>
                 <dt className="text-muted">Total</dt>
                 <dd>
-                  <Fact value={order.total} missing="total" />
+                  <Fact value={order.total} missing="total" fallback="—" />
                 </dd>
               </dl>
               <span

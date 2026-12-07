@@ -2,6 +2,7 @@ import { Analytics } from "@vercel/analytics/next";
 import type { Metadata, Viewport } from "next";
 
 import { site } from "#content";
+import { Backdrop } from "@/components/backdrop";
 import { ExperienceLoader } from "@/components/experience-loader";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
@@ -40,7 +41,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={fontVariables} suppressHydrationWarning>
+    <html lang="en" className={fontVariables} data-scroll-behavior="smooth" suppressHydrationWarning>
       <body>
         {/* Sets data-motion before first paint, so Calm never flashes motion. */}
         <script dangerouslySetInnerHTML={{ __html: MOTION_SCRIPT }} />
@@ -50,6 +51,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         >
           Skip to Content
         </a>
+        <Backdrop />
         <SiteHeader />
         {children}
         <SiteFooter />

@@ -11,6 +11,16 @@
   }
 }
 
+/* DESIGN.md §9.8: hover styles apply only to fine pointers (touch fires false
+   hovers on tap). Overrides Tailwind's built-in hover variant. */
+@custom-variant hover {
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      @slot;
+    }
+  }
+}
+
 /*
  * Design tokens: DESIGN.md is the source of truth. Dark is the default;
  * light follows prefers-color-scheme. Add new tokens to DESIGN.md first.
@@ -212,22 +222,27 @@
     text-underline-offset: 3px;
     transition: color 150ms var(--ease-out);
   }
-  @media (hover: hover) {
+  @media (hover: hover) and (pointer: fine) {
     a:hover {
       @apply text-ch1-glow;
     }
   }
-  @media (hover: hover) and (prefers-color-scheme: light) {
+  @media (hover: hover) and (pointer: fine) and (prefers-color-scheme: light) {
     a:hover {
       text-decoration: underline;
       text-underline-offset: 3px;
       color: var(--color-ch1);
     }
   }
+  /* §9.8: 2px in the page's channel color, 3px offset, fading in over 120 ms. */
   :focus-visible {
-    outline: 2px solid var(--color-ch1);
+    outline: 2px solid var(--glow);
     outline-offset: 3px;
     border-radius: 4px;
+    animation: focus-in 120ms var(--ease-out);
+  }
+  html {
+    scrollbar-color: var(--color-border-strong) var(--color-bg);
   }
   button:not(:disabled),
   [role="button"]:not(:disabled) {
@@ -238,8 +253,8 @@
     touch-action: manipulation;
   }
   ::selection {
-    background: var(--color-ch1);
-    color: var(--color-on-ch1);
+    background: var(--glow);
+    color: var(--color-bg);
   }
   /*
    * Calm (DESIGN.md §9.1): "Motion: Calm", or reduced motion with no explicit
@@ -296,7 +311,54 @@
   }
 }
 
-/* DESIGN.md §9.2: the live canvas cross-fades with the static traces over 300 ms. */
+/*
+ * DESIGN.md §9 Experience Layer. Everything here is either gated on
+ * html[data-motion="full"] (set before paint) or harmless when still; JS
+ * effects live in src/lib/experience/ and never load under Calm.
+ */
+
+/*
+ * DESIGN.md §9.3 Hero scope. The trace layer is twice the band's width and
+ * holds four copies of the excerpt; sliding it one copy (25%) every 4 s is a
+ * seamless drift. HTML wrappers carry the motion, so it stays on the compositor.
+ */
+.scope-drift {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: 200%;
+}
+html[data-motion="full"] .scope-drift {
+  animation: scope-drift 4s linear infinite;
+}
+@keyframes scope-drift {
+  to {
+    transform: translateX(-25%);
+  }
+}
+
+/* Probe: fine pointers only. The bright copy shows only within ±40px of the pointer. */
+.scope-probe,
+.scope-probe-trace {
+  opacity: 0;
+}
+.scope-probe-trace {
+  clip-path: inset(0 calc(100% - var(--probe-x, 0px) - 40px) 0 calc(var(--probe-x, 0px) - 40px));
+}
+.scope-root[data-probe]:not([data-live]) :is(.scope-probe, .scope-probe-trace) {
+  opacity: 1;
+}
+@media (hover: hover) and (pointer: fine) {
+  /* The only custom cursor on the site: the scope is a measuring tool. */
+  .scope-root {
+    cursor: crosshair;
+  }
+  .scope-root :is(button, a) {
+    cursor: pointer;
+  }
+}
+
+/* The live canvas cross-fades with the static trace over 300 ms. */
 .scope-static,
 .scope-live-canvas {
   transition: opacity 300ms var(--ease-out);
@@ -312,14 +374,73 @@
 }
 
 /*
- * DESIGN.md §9 Experience Layer. Everything here is either gated on
- * html[data-motion="full"] (set before paint) or harmless when still; JS
- * effects live in src/lib/experience/ and never load under Calm.
+ * Exit (scroll-linked, no JS): as the band scrolls out, the trace flattens to
+ * a bright line and dims to 35%, and the graticule drifts up at 0.15× scroll
+ * (15% of the band's height over the exit range; the grid is 130% tall).
+ * Browsers without scroll timelines, Calm and reduced motion keep it still.
  */
+@supports (animation-timeline: view()) {
+  html[data-motion="full"] .scope-root {
+    view-timeline: --scope block;
+  }
+  html[data-motion="full"] .scope-drift {
+    animation:
+      scope-drift 4s linear infinite,
+      scope-flatline linear both;
+    animation-timeline: auto, --scope;
+    animation-range: normal, exit 0% exit 100%;
+  }
+  html[data-motion="full"] .scope-grid {
+    animation: scope-grid-drift linear both;
+    animation-timeline: --scope;
+    animation-range: exit 0% exit 100%;
+  }
+}
+@keyframes scope-flatline {
+  to {
+    scale: 1 0.08;
+    opacity: 0.35;
+  }
+}
+@keyframes scope-grid-drift {
+  to {
+    translate: 0 -11.5%;
+    opacity: 0.35;
+  }
+}
 
-/* §9.2 Boot: first home visit per session only (html[data-boot], see motion-script.ts).
-   Line grows 280 ms → graticule fades 200 ms → CH1 draws 900 ms → CH2 150 ms later. ≤ 1.4 s.
-   The traces' x only ever increases, so a left-to-right clip reads as the stroke drawing. */
+/* Handoff: Selected Work's first rule draws left to right as it enters, in CH1
+   settling to the border color, picking up the line the hero flattened into. */
+@supports (animation-timeline: view()) {
+  html[data-motion="full"] .handoff-rule {
+    border-top-color: transparent;
+  }
+  html[data-motion="full"] .handoff-rule::before {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    top: -1px;
+    height: 1px;
+    background: var(--color-border);
+    transform-origin: left;
+    animation: handoff-rule linear both;
+    animation-timeline: --card;
+    animation-range: entry 0% entry 80%;
+  }
+}
+@keyframes handoff-rule {
+  from {
+    transform: scaleX(0);
+    background: var(--color-ch1);
+  }
+  60% {
+    background: var(--color-ch1);
+  }
+}
+
+/* §9.3 Boot: first home visit per session only (html[data-boot], see motion-script.ts).
+   The center line grows from the middle (280 ms), then the trace draws left to
+   right (600 ms): under 1 s. The H1, tagline, chips and buttons never animate. */
 .scope-boot-line {
   opacity: 0;
   transform-box: fill-box;
@@ -330,14 +451,11 @@ html[data-boot] .scope-boot-line {
     boot-line-grow 280ms var(--ease-out) both,
     boot-fade-out 300ms ease-out 380ms forwards;
 }
-html[data-boot] .scope-grid {
+html[data-boot] .scope-graticule {
   animation: boot-fade-in 200ms ease-out 180ms both;
 }
-html[data-boot] .scope-ch1 {
-  animation: boot-draw 900ms var(--ease-out) 330ms both;
-}
-html[data-boot] .scope-ch2 {
-  animation: boot-draw 900ms var(--ease-out) 480ms both;
+html[data-boot] .scope-static {
+  animation: boot-draw 600ms var(--ease-out) 280ms both;
 }
 @keyframes boot-line-grow {
   from {
@@ -371,6 +489,427 @@ html[data-boot] .scope-ch2 {
   }
 }
 
+/*
+ * DESIGN.md §9.4 Channel color. --glow is the current channel: CH2 on /music/*,
+ * CH1 everywhere else, and on / it turns CH2 at the channel switch band (the
+ * backdrop glow and label animate on the band's timeline; the sections after
+ * it are CH2 outright, so selections there are amber). Registered as a color
+ * so it interpolates.
+ */
+@property --glow {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #6ef5c2;
+}
+:root {
+  --glow: var(--color-ch1);
+}
+/* React <Activity> keeps visited routes in the DOM with an inline display:none;
+   only the visible <main> sets the channel. */
+:root:has(> body > main[data-channel="ch2"]:not([style*="display: none"])),
+#switch ~ * {
+  --glow: var(--color-ch2);
+}
+
+/* §9.4 Backdrop (backdrop.tsx): fixed behind all content. */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  contain: strict;
+}
+.backdrop > * {
+  position: absolute;
+  inset: 0;
+}
+.backdrop-grid {
+  /* Taller by the drift distance (--scroll-max from experience/backdrop.ts). */
+  bottom: auto;
+  height: calc(100% + var(--scroll-max, 0px) * 0.1);
+  --line: color-mix(in oklab, var(--color-text) 3.5%, transparent);
+  background-image:
+    linear-gradient(to right, var(--line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--line) 1px, transparent 1px);
+  background-size: 60px 26px;
+}
+.backdrop-glow {
+  background: radial-gradient(70% 55% at 50% -8%, color-mix(in oklab, var(--glow) 8%, transparent), transparent 72%);
+}
+.backdrop-vignette {
+  background: radial-gradient(125% 95% at 50% 42%, transparent 58%, rgb(0 0 0 / 0.38));
+  @media (prefers-color-scheme: light) {
+    background: radial-gradient(125% 95% at 50% 42%, transparent 62%, rgb(0 0 0 / 0.04));
+  }
+}
+
+/* §9.5 Channel switch band (channel-switch.tsx). The base styles are the final,
+   amber state: what Calm, reduced motion and older browsers see. */
+.channel-band-inner {
+  display: flex;
+  min-height: 100svh;
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(32px, 6vh, 64px);
+  overflow: hidden;
+  padding-block: 72px;
+}
+/* Pinned only where the scroll timeline plays it; Calm gets a normal section. */
+@supports (animation-timeline: view()) {
+  @media (min-width: 768px) {
+    html[data-motion="full"] .channel-band {
+      height: 140vh;
+    }
+    html[data-motion="full"] .channel-band-inner {
+      position: sticky;
+      top: 0;
+      min-height: 100vh;
+    }
+  }
+}
+.channel-band-label {
+  color: var(--color-ch2);
+}
+.band-square path {
+  stroke: var(--color-ch1);
+}
+.band-mix path {
+  stroke: color-mix(in oklab, var(--color-ch1), var(--color-ch2));
+}
+.band-voice path {
+  stroke: var(--color-ch2);
+}
+.band-square,
+.band-mix {
+  opacity: 0;
+}
+
+/* Case study flow diagram: arrows sit in the gaps (decorative, alt text ""). */
+.flow {
+  --gap: 34px;
+  display: grid;
+  gap: var(--gap);
+  grid-template-columns: 1fr;
+}
+.flow-step {
+  position: relative;
+}
+.flow-step:not(:last-child)::after {
+  content: "↓" / "";
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  translate: -50% 4px;
+  font-family: var(--font-mono);
+  color: var(--color-ch1);
+}
+.flow-refund .flow-step::after {
+  color: var(--color-ch2);
+}
+@media (min-width: 768px) {
+  .flow {
+    --gap: 30px;
+    grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+    row-gap: 16px;
+  }
+  .flow-step:not(:last-child)::after {
+    content: "→" / "";
+    left: 100%;
+    top: 50%;
+    translate: 0 -50%;
+    width: var(--gap);
+    text-align: center;
+  }
+  /* A row's last step has no arrow; the next row continues the read. */
+  .flow:not(.flow-refund) .flow-step:nth-child(3n)::after {
+    content: none;
+  }
+}
+
+/* Case study screenshots: a button that opens a native <dialog> lightbox. */
+.case-shot {
+  transition: border-color 150ms var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .case-shot:hover {
+    border-color: color-mix(in oklab, var(--glow) 55%, transparent);
+  }
+}
+.lightbox {
+  margin: auto;
+  max-width: min(1360px, 94vw);
+  max-height: 94dvh;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text);
+  opacity: 1;
+  transition: opacity 150ms var(--ease-out);
+  @starting-style {
+    opacity: 0;
+  }
+}
+.lightbox::backdrop {
+  background: color-mix(in oklab, var(--color-bg) 88%, transparent);
+}
+.lightbox-image {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: calc(94dvh - 56px);
+  object-fit: contain;
+}
+/* Mobile menu sheet (below 768px): full screen, fades in with an 8px rise.
+   Calm and reduced motion make the transition instant (see the Calm rules). */
+.mobile-menu {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow-y: auto;
+  background: var(--color-bg);
+  color: var(--color-text);
+  opacity: 1;
+  translate: 0 0;
+  transition:
+    opacity 200ms var(--ease-out),
+    translate 200ms var(--ease-out);
+  @starting-style {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+.mobile-menu::backdrop {
+  background: var(--color-bg);
+}
+@media (min-width: 768px) {
+  .mobile-menu {
+    display: none;
+  }
+}
+
+/* Page scroll stays put while a lightbox or the mobile menu is open. */
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+
+/* §9.5 Case study reading progress: off unless it can follow the scroll. */
+.reading-progress {
+  display: none;
+}
+
+/*
+ * §9.4–9.5 scroll-linked moments. CSS scroll-driven animations only (no scroll
+ * listeners), and only with motion on: the Calm rule shortens time-based
+ * animations, but scroll timelines ignore durations, so these are gated
+ * explicitly on html[data-motion="full"].
+ */
+@supports (animation-timeline: scroll()) {
+  html[data-motion="full"] .backdrop-grid {
+    animation: backdrop-drift linear both;
+    animation-timeline: scroll(root block);
+  }
+  /* Fixed to the top of the viewport, outside the content flow. A capture
+     stitched from screenfuls would show it in every tile, so pnpm record hides it. */
+  html[data-motion="full"] .reading-progress {
+    display: block;
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 30;
+    height: 2px;
+    pointer-events: none;
+    background: var(--color-ch1);
+    transform-origin: left;
+    animation: grow-x linear both;
+    animation-timeline: scroll(root block);
+  }
+}
+@supports (animation-timeline: view()) {
+  html[data-motion="full"] body {
+    timeline-scope: --band;
+  }
+  html[data-motion="full"] .channel-band {
+    view-timeline: --band block;
+    --band-range: contain 0% contain 100%;
+  }
+  @media (max-width: 767px) {
+    html[data-motion="full"] .channel-band {
+      --band-range: cover 25% cover 75%;
+    }
+  }
+  html[data-motion="full"] :is(.channel-band-label, .band-square, .band-mix, .band-voice, .backdrop-glow) {
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-timeline: --band;
+    animation-range: var(--band-range, contain 0% contain 100%);
+  }
+  html[data-motion="full"] .channel-band-label {
+    animation-name: band-label;
+  }
+  html[data-motion="full"] .band-square {
+    animation-name: band-square;
+  }
+  html[data-motion="full"] .band-mix {
+    animation-name: band-mix;
+  }
+  /* The voice draws left to right with a clip (its x only increases), which
+     stays exact on a stretched, non-scaling-stroke SVG, unlike a dash. */
+  html[data-motion="full"] .band-voice {
+    animation-name: band-voice;
+  }
+  html[data-motion="full"] .backdrop-glow {
+    animation-name: band-glow;
+    /* The band lives in <main>; the backdrop reads its range from the root. */
+    animation-range: contain 0% contain 100%;
+  }
+  @media (max-width: 767px) {
+    html[data-motion="full"] .backdrop-glow {
+      animation-range: cover 25% cover 75%;
+    }
+  }
+
+  /* Cards: the waveform draws in and the outlined number lights as each enters. */
+  html[data-motion="full"] :is(.project-row, .work-card) {
+    view-timeline: --card block;
+  }
+  html[data-motion="full"] .card-wave {
+    animation: wipe-in linear both;
+    animation-timeline: --card;
+    animation-range: entry 0% entry 60%;
+  }
+  html[data-motion="full"] .card-num {
+    animation: light-up linear both;
+    animation-timeline: --card;
+    animation-range: entry 0% entry 60%;
+  }
+
+  /* Mission log: top rules draw left to right, staggered by position (--i). */
+  html[data-motion="full"] .log-rule {
+    view-timeline: --rule block;
+  }
+  html[data-motion="full"] .log-rule::before {
+    transform-origin: left;
+    animation: grow-x linear both;
+    animation-timeline: --rule;
+    animation-range: entry calc(10% + var(--i, 0) * 6%) entry calc(70% + var(--i, 0) * 6%);
+  }
+
+  /* Case study: each section label lights as its section reaches mid-screen. */
+  html[data-motion="full"] .section-num {
+    animation: section-lit linear both;
+    animation-timeline: view();
+    animation-range: cover 50vh cover calc(50vh + 48px);
+  }
+}
+@keyframes backdrop-drift {
+  to {
+    transform: translateY(calc(var(--scroll-max, 0px) * -0.1));
+  }
+}
+@keyframes grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes focus-in {
+  from {
+    outline-color: transparent;
+  }
+}
+@keyframes wipe-in {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@keyframes light-up {
+  from {
+    opacity: 0.3;
+  }
+}
+@keyframes section-lit {
+  from {
+    color: var(--color-muted);
+  }
+}
+@keyframes band-label {
+  0%,
+  40% {
+    color: var(--color-ch1);
+  }
+  60%,
+  100% {
+    color: var(--color-ch2);
+  }
+}
+@keyframes band-glow {
+  0%,
+  30% {
+    --glow: var(--color-ch1);
+  }
+  70%,
+  100% {
+    --glow: var(--color-ch2);
+  }
+}
+@keyframes band-square {
+  0%,
+  35% {
+    opacity: 1;
+  }
+  55%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes band-mix {
+  0%,
+  30% {
+    opacity: 0;
+  }
+  50% {
+    opacity: 1;
+  }
+  72%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes band-voice {
+  0%,
+  50% {
+    clip-path: inset(0 100% 0 0);
+    opacity: 0;
+  }
+  58% {
+    opacity: 1;
+  }
+  100% {
+    clip-path: inset(0 0 0 0);
+    opacity: 1;
+  }
+}
+
+/* §9.5 Spectrum bars rise once on enter (rise.ts sets data-rise; 400 ms in all). */
+html[data-motion="full"] [data-spectrum][data-rise="pending"] > * {
+  transform: scaleY(0.04) !important;
+}
+html[data-motion="full"] [data-spectrum][data-rise="up"] > * {
+  transition: transform 240ms var(--ease-out) calc(var(--i, 0) * 2.85ms);
+}
+html[data-pulsing] [data-spectrum] > * {
+  transition: none;
+}
+
 /* §9.4 Pulse: --pulse (0–1) is written only on the three elements below, and
    only while audio plays. Not inherited, so each frame restyles just those. */
 @property --pulse {
@@ -388,59 +927,390 @@ html[data-pulsing] .sound-pill[aria-pressed="true"] {
   box-shadow: 0 0 0 calc(var(--pulse) * 4px) color-mix(in oklab, var(--color-ch1) 40%, transparent);
 }
 
-/* §9.5 Heading decode: the scramble is an aria-hidden overlay over the real text. */
-[data-decode] {
+
+/*
+ * DESIGN.md §9.8 Cards (/work cards, home project rows, arrangement cards).
+ * The whole card is its primary link (stretched-link: the link's ::after
+ * covers the card; other controls sit above it in .above). Every hover state
+ * has a :focus-visible twin. Calm keeps the border and color changes only.
+ */
+.hover-card {
+  --card-ch: var(--color-ch1);
+  --card-glow: var(--color-ch1-glow);
   position: relative;
+  isolation: isolate;
+  transition:
+    border-color 200ms var(--ease-out),
+    box-shadow 200ms var(--ease-out),
+    translate 200ms var(--ease-out),
+    scale 100ms var(--ease-out);
 }
-[data-decode].is-decoding {
-  color: transparent;
+.hover-card[data-ch="ch2"] {
+  --card-ch: var(--color-ch2);
+  --card-glow: var(--color-ch2);
 }
-.decode-overlay {
+.stretched::after {
+  content: "";
   position: absolute;
   inset: 0;
-  color: var(--color-text);
-  /* Wraps like the heading underneath (two or three lines on phones). */
-  overflow: hidden;
+  z-index: 0;
+  border-radius: var(--radius-card);
 }
-
-/* §9.5 Mission log rules draw left to right (rules.ts staggers --rule-delay). */
-.log-rule::before {
-  content: "";
-  transform-origin: left;
-  transition: transform 400ms var(--ease-out) var(--rule-delay, 0ms);
+/* A filter or scale on the link would make it the overlay's containing block,
+   shrinking the hit area to the link as soon as the card is hovered or pressed.
+   Stretched buttons keep their ring (a box-shadow) and the card takes the press. */
+.hover-card .stretched {
+  filter: none !important;
+  scale: none !important;
 }
-.log-rule[data-rule="pending"]::before {
-  transform: scaleX(0);
+.hover-card .above {
+  position: relative;
+  z-index: 1;
 }
-
-/* §9.5 Project rows: the outlined number fills (200 ms), and the signature sweeps in (600 ms). */
-.project-num {
+.card-spot {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    280px circle at var(--mx, 50%) var(--my, 50%),
+    color-mix(in oklab, var(--card-ch) 10%, transparent),
+    transparent 70%
+  );
+  transition: opacity 200ms var(--ease-out);
+}
+.card-num {
   transition: color 200ms var(--ease-out);
 }
+.card-wave path,
+.project-sig path {
+  transition: stroke 200ms var(--ease-out);
+}
+.link-arrow {
+  display: inline-block;
+  transition: translate 200ms var(--ease-out);
+}
+/* The waveform "plays": the loop track (wave, mirror, wave, mirror) is four
+   panels wide and slides half its width in 4.8 s, one panel per 2.4 s. */
+.wave-track {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: 400%;
+  max-width: none;
+}
+html[data-motion="full"] .wave-track {
+  animation: wave-drift 4.8s linear infinite paused;
+}
+@keyframes wave-drift {
+  to {
+    transform: translateX(-50%);
+  }
+}
+/* Home rows: the faint signature behind the row sweeps in. */
 .project-sig {
   opacity: 0.14;
   clip-path: inset(0 100% 0 0);
-  transition: clip-path 600ms var(--ease-out);
-}
-.project-row:focus-within .project-num {
-  color: var(--color-ch1);
-}
-.project-row:focus-within .project-sig {
-  clip-path: inset(0 0 0 0);
-}
-@media (hover: hover) {
-  .project-row:hover .project-num {
-    color: var(--color-ch1);
-  }
-  .project-row:hover .project-sig {
-    clip-path: inset(0 0 0 0);
-  }
+  transition: clip-path 250ms var(--ease-out);
 }
 html[data-motion="calm"] .project-sig {
   display: none;
 }
 
+/* Color: hover (fine pointers) and keyboard focus on the primary link. */
+.hover-card:has(.stretched:focus-visible) {
+  border-color: color-mix(in oklab, var(--card-ch) 55%, transparent);
+  & .card-num {
+    color: var(--card-ch);
+  }
+  & :is(.card-wave, .project-sig) path {
+    stroke: var(--card-glow);
+  }
+  & .project-sig {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .hover-card:hover {
+    border-color: color-mix(in oklab, var(--card-ch) 55%, transparent);
+    & .card-num {
+      color: var(--card-ch);
+    }
+    & :is(.card-wave, .project-sig) path {
+      stroke: var(--card-glow);
+    }
+    & .project-sig {
+      clip-path: inset(0 0 0 0);
+    }
+  }
+}
+/* Motion: lift, shadow, spotlight, the waveform playing, the arrow, press. */
+html[data-motion="full"] .hover-card:has(.stretched:focus-visible) {
+  translate: 0 -2px;
+  box-shadow: 0 16px 40px -24px color-mix(in oklab, var(--card-ch) 70%, transparent);
+  & .wave-track {
+    animation-play-state: running;
+  }
+  & .stretched .link-arrow {
+    translate: 3px 0;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  html[data-motion="full"] .hover-card:hover {
+    translate: 0 -2px;
+    box-shadow: 0 16px 40px -24px color-mix(in oklab, var(--card-ch) 70%, transparent);
+    & .card-spot {
+      opacity: 1;
+    }
+    & .wave-track {
+      animation-play-state: running;
+    }
+    & .stretched .link-arrow {
+      translate: 3px 0;
+    }
+  }
+  html[data-motion="full"] .hover-card:active {
+    scale: 0.985;
+  }
+}
+/* The first row's top rule is the handoff line; it takes the hover color too. */
+.handoff-rule:has(.stretched:focus-visible)::before {
+  background: color-mix(in oklab, var(--card-ch) 55%, transparent);
+}
+@media (hover: hover) and (pointer: fine) {
+  .handoff-rule:hover::before {
+    background: color-mix(in oklab, var(--card-ch) 55%, transparent);
+  }
+}
+/* Touch: no hover, so a tap shows the border color as its :active state (§9.9). */
+@media (hover: none) {
+  .hover-card:active {
+    border-color: color-mix(in oklab, var(--card-ch) 55%, transparent);
+  }
+}
+/* Rows have no box, so no shadow. */
+.project-row.hover-card {
+  box-shadow: none !important;
+}
+
+/* §9.8 Latest Release card: the border goes amber. */
+.release-card {
+  transition: border-color 200ms var(--ease-out);
+}
+.release-card:focus-within {
+  border-color: color-mix(in oklab, var(--color-ch2) 55%, transparent);
+}
+@media (hover: hover) and (pointer: fine) {
+  .release-card:hover {
+    border-color: color-mix(in oklab, var(--color-ch2) 55%, transparent);
+  }
+}
+
+/* §9.8 Mission log role: its rule brightens to the channel color, the date to text. */
+.log-rule::before,
+.log-rule .log-date {
+  transition:
+    background-color 200ms var(--ease-out),
+    color 200ms var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .log-rule:hover::before {
+    background-color: var(--color-ch1);
+  }
+  .log-rule:hover .log-date {
+    color: var(--color-text);
+  }
+}
+
+/* §9.8 Nav: the underline draws from the left; the current page's 2px bar
+   slides between pages through the view transition (nav-indicator). */
+.nav-link {
+  position: relative;
+}
+.nav-link::after,
+.nav-indicator {
+  content: "";
+  position: absolute;
+  inset-inline: 12px;
+  bottom: 6px;
+  height: 2px;
+  border-radius: 1px;
+}
+.nav-link::after {
+  height: 1px;
+  bottom: 9px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 180ms var(--ease-out);
+}
+.nav-link:focus-visible::after {
+  transform: scaleX(1);
+}
+@media (hover: hover) and (pointer: fine) {
+  .nav-link:not([aria-current]):hover::after {
+    transform: scaleX(1);
+  }
+}
+.nav-indicator {
+  background: var(--glow);
+  view-transition-name: nav-indicator;
+}
+::view-transition-group(nav-indicator) {
+  animation-duration: 320ms;
+  animation-timing-function: var(--ease-out);
+}
+
+/* §9.8 Logo: the wave traces once on hover. */
+html[data-motion="full"] .logo-link:focus-visible .logo-wave {
+  animation: logo-trace 500ms var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  html[data-motion="full"] .logo-link:hover .logo-wave {
+    animation: logo-trace 500ms var(--ease-out);
+  }
+}
+@keyframes logo-trace {
+  from {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 0;
+  }
+}
+
+/* §9.8 Sound pill: three mini meters driven by --pulse while sound is on. */
+.sound-meters {
+  display: inline-flex;
+  height: 10px;
+  align-items: flex-end;
+  gap: 2px;
+}
+.sound-meters,
+.sound-meters > i {
+  --pulse: inherit;
+}
+.sound-meters > i {
+  width: 2px;
+  height: 100%;
+  border-radius: 1px;
+  background: currentColor;
+  transform-origin: bottom;
+  transform: scaleY(min(1, calc(var(--rest) + var(--pulse) * var(--k))));
+}
+.sound-meters > i:nth-child(1) {
+  --rest: 0.45;
+  --k: 0.75;
+}
+.sound-meters > i:nth-child(2) {
+  --rest: 0.8;
+  --k: 1.2;
+}
+.sound-meters > i:nth-child(3) {
+  --rest: 0.6;
+  --k: 0.55;
+}
+
+/* §9.8 Spectrum bars: a hand over an EQ. eq.ts sets --lift near the pointer. */
+[data-spectrum] > * {
+  transform: scaleY(min(1.3, calc(var(--level, 1) * var(--lift, 1))));
+}
+html[data-motion="full"] [data-spectrum][data-eq] > * {
+  transition: transform 260ms var(--ease-out);
+}
+
+/* Calm: presses keep their color change but don't scale. */
+html[data-motion="calm"] :active {
+  scale: none !important;
+}
+
+/* §9.9 Images fade in once loaded (fade-image.tsx marks the ones still loading). */
+img[data-fade] {
+  transition: opacity 200ms var(--ease-out);
+}
+img[data-fade="pending"] {
+  opacity: 0;
+}
+
+/* §9.8 Moon tooltip: above the readout, from its corner; Escape dismisses. */
+.moon-tip {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  padding: 6px 10px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 8px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  scale: 0.97;
+  transform-origin: bottom right;
+  transition:
+    opacity 150ms var(--ease-out),
+    scale 150ms var(--ease-out);
+}
+/* Bridges the gap to the readout, so the pointer can move onto the tooltip. */
+.moon-tip::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 100%;
+  height: 10px;
+}
+.moon:focus-visible .moon-tip {
+  opacity: 1;
+  scale: 1;
+}
+@media (hover: hover) and (pointer: fine) {
+  .moon:hover .moon-tip {
+    opacity: 1;
+    scale: 1;
+    pointer-events: auto;
+    transition-delay: 200ms;
+  }
+}
+.moon[data-dismissed] .moon-tip {
+  opacity: 0;
+  transition-delay: 0ms;
+}
+@media (max-width: 767px) {
+  /* The moon wraps under the email on phones, so the tooltip opens rightward. */
+  .moon-tip {
+    right: auto;
+    left: 0;
+    width: max-content;
+    max-width: calc(100vw - 32px);
+    white-space: normal;
+    transform-origin: bottom left;
+  }
+}
+html[data-motion="calm"] .moon-tip {
+  scale: 1;
+}
+
+/* §9.8 Footer email: "Copied ✓" takes the address's place; both share one cell. */
+.copy-email > * {
+  grid-area: 1 / 1;
+  transition: opacity 150ms var(--ease-out);
+}
+.copy-email[data-copied] > :first-child,
+.copy-email:not([data-copied]) > :last-child {
+  opacity: 0;
+}
+
+
 /* §9.5 Links: on hover the underline becomes a small sine wave. */
+html[data-motion="full"] a:not([class*="no-underline"]):focus-visible {
+  text-decoration-style: wavy;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
 @media (hover: hover) and (pointer: fine) {
   html[data-motion="full"] a:not([class*="no-underline"]):hover {
     text-decoration-style: wavy;
@@ -449,105 +1319,114 @@ html[data-motion="calm"] .project-sig {
   }
 }
 
-/* §9.3 Signal thread (≥ 1280px, home) and the progress hairline below that. */
-.signal-thread {
-  position: absolute;
-  z-index: 0;
-  pointer-events: none;
-  overflow: visible;
+/* §9.6 Route transitions. The nav and footer have their own names and never
+   animate. The old page fades up and out (140 ms), then the new page fades up
+   in (240 ms, from 80 ms), so the two never overlap at full opacity. A 1px
+   scanline in the destination channel sweeps under the nav: the "channel
+   switch". Calm: an instant swap. */
+.site-nav {
+  view-transition-name: site-nav;
 }
-.signal-thread-base {
-  stroke: var(--color-border);
-  stroke-width: 1;
+.site-footer {
+  view-transition-name: site-footer;
 }
-.signal-thread-live {
-  stroke-width: 1;
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
+::view-transition-old(root),
+::view-transition-new(root),
+::view-transition-group(site-nav),
+::view-transition-old(site-nav),
+::view-transition-new(site-nav),
+::view-transition-group(site-footer),
+::view-transition-old(site-footer),
+::view-transition-new(site-footer) {
+  animation: none;
 }
-.signal-node-dot {
-  fill: var(--color-bg);
-  stroke: var(--color-border-strong);
-  stroke-width: 1;
-  transition:
-    fill 200ms ease-out,
-    stroke 200ms ease-out;
+::view-transition-old(.page-out) {
+  animation: page-out 140ms ease-in both;
 }
-.signal-node-ring {
-  fill: none;
-  stroke: transparent;
-  transform-box: fill-box;
-  transform-origin: center;
+::view-transition-new(.page-in) {
+  animation: page-in 240ms var(--ease-out) 80ms both;
 }
-.signal-node-label {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  fill: var(--color-muted);
-  text-anchor: start;
-}
-.signal-node.is-lit .signal-node-dot {
-  fill: var(--color-ch1);
-  stroke: var(--color-ch1);
-}
-.signal-node.is-lit[data-channel="ch2"] .signal-node-dot {
-  fill: var(--color-ch2);
-  stroke: var(--color-ch2);
-}
-html[data-motion="full"] .signal-node.is-lit .signal-node-ring {
-  stroke: var(--color-ch1);
-  animation: node-pulse 700ms var(--ease-out) both;
-}
-html[data-motion="full"] .signal-node.is-lit[data-channel="ch2"] .signal-node-ring {
-  stroke: var(--color-ch2);
-}
-@keyframes node-pulse {
-  from {
-    opacity: 0.9;
-    transform: scale(1);
-  }
+@keyframes page-out {
   to {
     opacity: 0;
-    transform: scale(3.5);
+    transform: translateY(-6px);
   }
 }
-.signal-hairline {
-  position: fixed;
-  inset: 0 0 auto;
-  z-index: 60;
-  height: 2px;
-  transform-origin: left;
-  transform: scaleX(0);
-  background: var(--color-ch1);
-  pointer-events: none;
-  transition: background-color 300ms ease-out;
-}
-.signal-hairline[data-channel="ch2"] {
-  background: var(--color-ch2);
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
 }
 
-/* §9.5 Page transitions: a 250 ms horizontal scanline wipe between routes ("channel switch"). */
-::view-transition-old(root),
-::view-transition-new(root) {
+/* The scanline exists only while a transition runs, so only its new snapshot
+   animates. Its color comes from the destination page. */
+.nav-scan {
+  display: none;
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 1px;
+  background: var(--glow);
+  pointer-events: none;
+  view-transition-name: nav-scan;
+}
+:root:active-view-transition .nav-scan {
+  display: block;
+}
+::view-transition-group(nav-scan) {
   animation: none;
 }
-::view-transition-old(.channel-switch) {
+::view-transition-old(nav-scan) {
   animation: none;
+  opacity: 0;
 }
-::view-transition-new(.channel-switch) {
-  animation: channel-wipe 250ms var(--ease-out) both;
+::view-transition-new(nav-scan) {
+  animation: nav-scan 320ms var(--ease-out) both;
 }
-@keyframes channel-wipe {
+@keyframes nav-scan {
   from {
-    clip-path: inset(0 0 100% 0);
+    clip-path: inset(0 100% 0 0);
+  }
+  90% {
+    clip-path: inset(0 0 0 0);
+    opacity: 1;
   }
   to {
     clip-path: inset(0 0 0 0);
+    opacity: 0;
   }
 }
+
+/* Shared element: a project or arrangement title morphs into the next page's H1. */
+::view-transition-group(.morph) {
+  animation-duration: 320ms;
+  animation-timing-function: var(--ease-out);
+}
+
 html[data-motion="calm"]::view-transition-group(*),
 html[data-motion="calm"]::view-transition-old(*),
 html[data-motion="calm"]::view-transition-new(*) {
   animation: none !important;
+}
+/* Reduced motion with no explicit choice; an explicit "Motion: Full" wins. */
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion])::view-transition-group(*),
+  :root:not([data-motion])::view-transition-old(*),
+  :root:not([data-motion])::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+/* §9.8 Demo player: amber fill and playhead follow --progress (0–1). */
+.demo-fill {
+  clip-path: inset(0 calc((1 - var(--progress, 0)) * 100%) 0 0);
+}
+.demo-head {
+  position: absolute;
+  inset-block: -4px;
+  left: calc(var(--progress, 0) * 100%);
+  width: 2px;
+  translate: -1px 0;
+  border-radius: 1px;
+  background: var(--color-ch2);
 }

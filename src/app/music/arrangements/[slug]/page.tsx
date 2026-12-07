@@ -3,8 +3,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { arrangementsPage as page, site } from "#content";
-import { PageTransition } from "@/components/page-transition";
-import { Fact, isTodo, Todo } from "@/components/todo";
+import { PageTransition, SharedTitle } from "@/components/page-transition";
+import { arrangementTitleName } from "@/lib/shared-names";
+import { DemoPlayer } from "@/components/demo-player";
+import { Fact, isTodo, SHOW_TODOS, Todo, TodoOrSoon } from "@/components/todo";
 import { demoWave, findArrangement, sortedArrangements, voicingLabel, voicingOf } from "@/lib/arrangements";
 import { cn } from "@/lib/utils";
 
@@ -68,9 +70,20 @@ export default async function ArrangementPage({ params }: PageProps<"/music/arra
     ["VP part", yesNo(a.vpPart, "Written VP Part", "No VP Part")],
   ];
 
+  const ranges = parts.map((p) => ({
+    part: p.part,
+    range: Array.isArray(a.ranges) ? a.ranges.find((r) => r.part === p.part)?.range : undefined,
+  }));
+  // In production, unfilled cards are left out, and a section with nothing left goes too.
+  const showSamples = SHOW_TODOS;
+  const showRanges = SHOW_TODOS || ranges.some((r) => r.range);
+  const showPreview = showSamples || showRanges;
+  const faq = page.faq.filter((item) => SHOW_TODOS || !isTodo(item.a));
+  const sectionNo = (n: number) => String(showPreview ? n : n - 1).padStart(2, "0");
+
   return (
-    <PageTransition>
-      <main id="main">
+    <PageTransition key={a.slug}>
+      <main id="main" data-channel="ch2">
         <section className="wrap flex flex-wrap items-start gap-10 pt-12 pb-16 md:pt-14">
           <div className="flex min-w-0 flex-[3_1_560px] flex-col gap-5">
             <nav aria-label="Breadcrumb" className="label text-muted">
@@ -87,47 +100,47 @@ export default async function ArrangementPage({ params }: PageProps<"/music/arra
               </ol>
             </nav>
             <p className="label text-ch2">● {a.status}</p>
-            <h1 className="font-display text-[clamp(48px,7vw,92px)] leading-[0.92] font-bold tracking-[-0.04em]">{a.title}</h1>
+            <SharedTitle name={arrangementTitleName(a.slug)}>
+              <h1 className="font-display text-[clamp(48px,7vw,92px)] leading-[0.92] font-bold tracking-[-0.04em]">{a.title}</h1>
+            </SharedTitle>
             <p className="text-body-lg text-text-2">
               {a.artist} · Arranged by {site.name}
             </p>
             <ul aria-label="Details" className="flex flex-wrap items-center gap-2">
               <li className="chip">{voicing.short}</li>
               {voicing.divisi ? <li className="chip">{voicing.divisi}</li> : null}
-              {chips.map(([key, v]) => (
+              {chips
+                .filter(([, v]) => SHOW_TODOS || !isTodo(v))
+                .map(([key, v]) => (
                 <li key={key} className={isTodo(v) ? "text-small" : "chip"}>
                   <Fact value={v} missing={key} />
                 </li>
               ))}
             </ul>
-            <p className="max-w-[640px] text-[18px] leading-[1.65] text-text-2">
-              <Fact value={a.description} missing="description" />
-            </p>
+            {SHOW_TODOS || !isTodo(a.description) ? (
+              <p className="max-w-[640px] text-[18px] leading-[1.65] text-text-2">
+                <Fact value={a.description} missing="description" />
+              </p>
+            ) : null}
             <div className="theme-dark flex flex-col gap-3.5 rounded-card border bg-scope px-[22px] py-5">
               <div className="label flex justify-between text-muted">
                 <span>
                   <span className="text-ch2">● CH2</span> Demo Snippet
                 </span>
-                <span>0:00 / 0:30</span>
+                {isTodo(a.preview) && <span>0:00 / 0:30</span>}
               </div>
-              <svg viewBox="0 0 600 70" preserveAspectRatio="none" className="block h-[70px] w-full" aria-hidden="true">
-                <path d={demoWave(a.order, 600, 70)} fill="none" strokeWidth="1.6" className="stroke-ch2-dim" />
-              </svg>
-              <div className="flex items-center gap-3.5">
-                <button
-                  type="button"
-                  disabled
-                  aria-label="Play demo snippet (coming soon)"
-                  className="grid size-[52px] flex-none place-items-center rounded-full bg-ch2 opacity-50"
-                >
-                  <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-                    <path d="M4 2l10 6-10 6z" className="fill-on-ch2" />
-                  </svg>
-                </button>
-                <p className="text-small text-text-2">
-                  <Fact value={a.preview} missing="demo snippet" />
-                </p>
-              </div>
+              {isTodo(a.preview) && (
+                <svg viewBox="0 0 600 70" preserveAspectRatio="none" className="block h-[70px] w-full" aria-hidden="true">
+                  <path d={demoWave(a.order, 600, 70)} fill="none" strokeWidth="1.6" className="stroke-ch2-dim" />
+                </svg>
+              )}
+              <DemoPlayer
+                title={a.title}
+                src={isTodo(a.preview) ? undefined : a.preview}
+                wave={{ d: demoWave(a.order, 600, 70), width: 600, height: 70 }}
+                size="panel"
+                todo={<TodoOrSoon>{a.preview ?? "demo snippet"}</TodoOrSoon>}
+              />
             </div>
           </div>
 
@@ -160,15 +173,21 @@ export default async function ArrangementPage({ params }: PageProps<"/music/arra
             <div className="flex flex-col gap-1.5 border-t pt-4">
               <p className="label text-muted">{page.purchase.secure}</p>
               <p className="text-small">
-                <Fact value={page.purchase.license} missing="license" />
+                {isTodo(page.purchase.license) ? (
+                  <TodoOrSoon>{page.purchase.license ?? "license"}</TodoOrSoon>
+                ) : (
+                  page.purchase.license
+                )}
               </p>
             </div>
           </aside>
         </section>
 
+        {showPreview ? (
         <section aria-labelledby="preview-title" className="wrap flex flex-col gap-6 pb-16">
           <SectionTitle n="01" label="Free Preview" title="Read and Hear Before You Buy" id="preview-title" />
           <div className="flex flex-wrap gap-5">
+            {showSamples ? (
             <div className="card min-w-0 flex-[2_1_520px] gap-4">
               <h3 className="font-display text-[20px] font-semibold">Sample Score Pages</h3>
               <div className="flex flex-wrap gap-4">
@@ -191,25 +210,26 @@ export default async function ArrangementPage({ params }: PageProps<"/music/arra
                 <Todo>sample pages</Todo> · Watermarked preview images, not the PDF.
               </p>
             </div>
+            ) : null}
+            {showRanges ? (
             <div className="card min-w-0 flex-[1_1_300px] gap-3">
               <h3 className="font-display text-[20px] font-semibold">Voice Ranges</h3>
               <dl>
-                {parts.map((p) => {
-                  const range = Array.isArray(a.ranges) ? a.ranges.find((r) => r.part === p.part)?.range : undefined;
-                  return (
-                    <div key={p.part} className="flex justify-between gap-3 border-t py-2.5 text-small">
-                      <dt className="text-text-2">{p.part}</dt>
-                      <dd className="label text-muted">{range ?? <Todo>Low – High</Todo>}</dd>
-                    </div>
-                  );
-                })}
+                {ranges.map(({ part, range }) => (
+                  <div key={part} className="flex justify-between gap-3 border-t py-2.5 text-small">
+                    <dt className="text-text-2">{part}</dt>
+                    <dd className="label text-muted">{range ?? <TodoOrSoon>Low – High</TodoOrSoon>}</dd>
+                  </div>
+                ))}
               </dl>
             </div>
+            ) : null}
           </div>
         </section>
+        ) : null}
 
         <section aria-labelledby="package-title" className="wrap flex flex-col gap-6 pb-16">
-          <SectionTitle n="02" label="Full Package" title="What You Get After Checkout" id="package-title" />
+          <SectionTitle n={sectionNo(2)} label="Full Package" title="What You Get After Checkout" id="package-title" />
           <ul className="card gap-0 px-7 py-2 max-[399px]:px-5">
             {PACKAGE.map((f, i) => (
               <li key={f.name} className={cn("flex flex-wrap items-center gap-x-4 gap-y-2 py-4", i > 0 && "border-t")}>
@@ -229,10 +249,10 @@ export default async function ArrangementPage({ params }: PageProps<"/music/arra
 
         <section aria-labelledby="faq-title" className="wrap flex flex-wrap gap-10 pb-[72px] md:pb-[88px]">
           <div className="flex-[1_1_220px]">
-            <SectionTitle n="03" label="Questions" title="License and Delivery" id="faq-title" />
+            <SectionTitle n={sectionNo(3)} label="Questions" title="License and Delivery" id="faq-title" />
           </div>
           <div className="min-w-0 flex-[3_1_600px] border-b text-text-2">
-            {page.faq.map((item, i) => (
+            {faq.map((item, i) => (
               <details key={item.q} open={i === 0} className="group border-t">
                 <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-3 font-display text-[19px] text-text [&::-webkit-details-marker]:hidden">
                   {item.q}
@@ -242,7 +262,7 @@ export default async function ArrangementPage({ params }: PageProps<"/music/arra
                 </summary>
                 <p className="pb-4">
                   {isTodo(item.a) ? <Todo>{item.a}</Todo> : item.a}
-                  {i === page.faq.length - 1 ? (
+                  {item === page.faq.at(-1) ? (
                     <>
                       {" "}
                       <Link href="/contact">Contact me</Link>.

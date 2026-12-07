@@ -1,7 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
 // Smoke tests against the production build (`pnpm build` first).
-const PORT = 3100;
+const PORT = Number(process.env.E2E_PORT ?? 3110);
 const widths = [
   { name: "375", viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true },
   { name: "768", viewport: { width: 768, height: 1024 } },

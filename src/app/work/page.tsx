@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 
 import { type Project, projects } from "#content";
-import { PageTransition } from "@/components/page-transition";
+import { PageTransition, SharedTitle } from "@/components/page-transition";
+import { SignatureWave } from "@/components/signature-wave";
 import { SmartLink } from "@/components/smart-link";
 import { cn } from "@/lib/utils";
-import { signature } from "@/lib/waves";
+import { projectTitleName } from "@/lib/shared-names";
 
 import { WorkBrowser } from "./work-filters";
 
@@ -26,32 +27,38 @@ function Card({ project, index }: { project: Project; index: number }) {
     <article
       id={project.slug}
       aria-labelledby={`${project.slug}-title`}
-      className="flex w-full scroll-mt-6 flex-col overflow-hidden rounded-card border bg-surface"
+      data-ch={work.channel}
+      className="work-card hover-card flex w-full scroll-mt-6 flex-col overflow-hidden rounded-card border bg-surface"
     >
-      <div className="theme-dark relative h-[120px] border-b bg-scope">
-        <svg viewBox="0 0 520 120" preserveAspectRatio="none" className="block h-[120px] w-full" aria-hidden="true">
-          <path
-            d={signature(work.signature.kind, work.signature.seed)}
-            fill="none"
-            strokeWidth="1.75"
-            className={cn("opacity-90", amber ? "stroke-ch2" : "stroke-ch1")}
-          />
-        </svg>
+      <span aria-hidden="true" className="card-spot" />
+      <div className="theme-dark relative h-[120px] overflow-hidden border-b bg-scope">
+        <SignatureWave
+          kind={work.signature.kind}
+          seed={work.signature.seed}
+          amber={amber}
+          strokeWidth={1.75}
+          className="card-wave absolute inset-0"
+          pathClassName="opacity-90"
+        />
         <span
           aria-hidden="true"
           className={cn(
-            "absolute bottom-3 left-6 font-display text-[44px] leading-none font-bold text-transparent",
+            "card-num absolute bottom-3 left-6 font-display text-[44px] leading-none font-bold text-transparent",
             amber ? "[-webkit-text-stroke:1.25px_var(--color-ch2)]" : "[-webkit-text-stroke:1.25px_var(--color-ch1)]",
           )}
         >
           {String(index + 1).padStart(2, "0")}
         </span>
-        <p className={cn("label absolute top-4 right-5", amber ? "text-ch2" : "text-ch1")}>● {work.status}</p>
+        <p className={cn("label absolute top-4 right-5", amber ? "text-ch2" : "text-ch1")}>
+          <span aria-hidden="true">●</span> {work.status}
+        </p>
       </div>
       <div className="flex flex-1 flex-col gap-3.5 px-7 pt-6 pb-7 max-[399px]:px-5">
-        <h2 id={`${project.slug}-title`} className="text-h3">
-          {project.title}
-        </h2>
+        <SharedTitle name={projectTitleName(project.slug)}>
+          <h2 id={`${project.slug}-title`} className="text-h3">
+            {project.title}
+          </h2>
+        </SharedTitle>
         <p className="text-text-2">{work.summary}</p>
         <ul className="flex flex-wrap gap-2" aria-label="Stack">
           {(work.stack ?? project.stack).map((tech) => (
@@ -61,8 +68,12 @@ function Card({ project, index }: { project: Project; index: number }) {
           ))}
         </ul>
         <div className="mt-auto flex flex-wrap gap-x-5 text-small">
-          {project.links.map((link) => (
-            <SmartLink key={link.href} href={link.href} className={link.href.startsWith("/") ? "font-semibold" : undefined}>
+          {project.links.map((link, i) => (
+            <SmartLink
+              key={link.href}
+              href={link.href}
+              className={cn(link.href.startsWith("/") && "font-semibold", i === 0 ? "stretched" : "above")}
+            >
               {link.label}
             </SmartLink>
           ))}

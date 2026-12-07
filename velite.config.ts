@@ -31,6 +31,7 @@ const site = defineCollection({
       stockLine: s.string(),
       catalogLabel: s.string(),
     }),
+    channelSwitch: s.object({ label: s.string(), title: s.string(), body: s.string() }),
     lab: s.object({ label: s.string(), title: s.string(), line: s.string() }),
     contact: s.object({
       heading: s.string(),
@@ -188,10 +189,13 @@ const caseStudies = defineCollection({
     description: s.string().max(200),
     site: link,
     overview: s.array(s.object({ label: s.string(), value: s.string(), accent: s.boolean().default(false) })),
+    // A screenshot name from src/lib/case-shots.ts.
     hero: s.string(),
     results: s.array(
       s.object({ value: s.string(), label: s.string(), long: s.string().optional(), quiet: s.boolean().default(false) }),
     ),
+    // The scale strip under the results (mono chips and an "as of" note).
+    scale: s.object({ items: s.array(s.string()).min(1), note: s.string() }).optional(),
     next: s.object({ title: s.string(), href }),
     body: s.mdx(),
   }),

@@ -4,8 +4,10 @@ import { notFound } from "next/navigation";
 
 import { caseStudies } from "#content";
 import { MDXContent } from "@/components/case-study";
-import { PageTransition } from "@/components/page-transition";
-import { Fact } from "@/components/todo";
+import { PageTransition, SharedTitle } from "@/components/page-transition";
+import { projectTitleName } from "@/lib/shared-names";
+import { CaseFigure } from "@/components/case-figure";
+import { isShotName } from "@/lib/case-shots";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -35,8 +37,10 @@ export default async function CaseStudyPage({ params }: PageProps<"/work/[slug]"
   const study = find((await params).slug);
   if (!study) notFound();
   return (
-    <PageTransition>
+    <PageTransition key={study.slug}>
       <main id="main">
+        {/* DESIGN.md §9.5: reading progress, a 2px CH1 line under the nav (CSS scroll timeline). */}
+        <div aria-hidden="true" className="reading-progress" />
         <header className="wrap flex flex-col gap-[22px] pt-12 md:pt-16">
           <nav aria-label="Breadcrumb" className="label text-muted">
             <ol className="flex flex-wrap items-center gap-x-2">
@@ -52,7 +56,9 @@ export default async function CaseStudyPage({ params }: PageProps<"/work/[slug]"
             </ol>
           </nav>
           <p className="label text-ch1">{study.label}</p>
-          <h1 className="font-display text-[clamp(48px,7vw,96px)] leading-[0.92] font-bold tracking-[-0.04em]">{study.title}</h1>
+          <SharedTitle name={projectTitleName(study.slug)}>
+            <h1 className="font-display text-[clamp(48px,7vw,96px)] leading-[0.92] font-bold tracking-[-0.04em]">{study.title}</h1>
+          </SharedTitle>
           <p className="max-w-[760px] text-[21px] leading-normal text-text-2">{study.lead}</p>
           <div className="flex flex-wrap gap-3">
             <a href={study.site.href} className={buttonVariants({ variant: "primary" })}>
@@ -70,19 +76,9 @@ export default async function CaseStudyPage({ params }: PageProps<"/work/[slug]"
         </header>
 
         <div className="wrap pt-12">
-          <figure className="theme-dark relative flex aspect-[16/8] items-center justify-center overflow-hidden rounded-photo border bg-scope max-sm:aspect-[4/3]">
-            <svg viewBox="0 0 1200 600" preserveAspectRatio="none" className="absolute inset-0 size-full" aria-hidden="true">
-              <defs>
-                <pattern id="case-grid" width="60" height="30" patternUnits="userSpaceOnUse">
-                  <path d="M60 0H0V30" fill="none" className="stroke-grid" />
-                </pattern>
-              </defs>
-              <rect width="1200" height="600" fill="url(#case-grid)" />
-            </svg>
-            <figcaption className="relative px-6 text-center">
-              <Fact value={study.hero} missing="hero screenshot" />
-            </figcaption>
-          </figure>
+          {isShotName(study.hero) ? (
+            <CaseFigure name={study.hero} sizes="(min-width: 1200px) 1152px, 100vw" eager />
+          ) : null}
         </div>
 
         <section aria-label="Results" className="wrap flex flex-wrap gap-6 pt-12">
@@ -101,6 +97,19 @@ export default async function CaseStudyPage({ params }: PageProps<"/work/[slug]"
             </div>
           ))}
         </section>
+
+        {study.scale ? (
+          <div className="wrap flex flex-col gap-2.5 pt-8">
+            <ul aria-label="Scale" className="flex flex-wrap gap-2">
+              {study.scale.items.map((item) => (
+                <li key={item} className="chip">
+                  {item}
+                </li>
+              ))}
+            </ul>
+            <p className="label text-muted">{study.scale.note}</p>
+          </div>
+        ) : null}
 
         <article aria-label={`${study.title} Case Study`} className="wrap">
           <MDXContent code={study.body} />

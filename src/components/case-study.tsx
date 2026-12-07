@@ -1,5 +1,7 @@
 import * as runtime from "react/jsx-runtime";
 
+import { CaseFigure } from "@/components/case-figure";
+import { isShotName } from "@/lib/case-shots";
 import { cn } from "@/lib/utils";
 
 // Building blocks for case-study MDX (content/case-studies/*.mdx), styled per
@@ -22,11 +24,11 @@ function Section({
   const id = `section-${n}`;
   return (
     <section aria-labelledby={id} className="flex flex-wrap gap-x-16 gap-y-6 pt-[72px] md:pt-[88px]">
-      <p className={cn("label min-w-0 flex-[1_1_220px]", channel === "ch2" ? "text-ch2" : "text-ch1")}>
+      <p className={cn("section-num label min-w-0 flex-[1_1_220px]", channel === "ch2" ? "text-ch2" : "text-ch1")}>
         {n} · {label}
       </p>
       <div className="flex min-w-0 flex-[3_1_620px] flex-col gap-[18px] text-[18px] leading-[1.65] text-text-2">
-        <h2 id={id} data-decode="" className="mt-2 text-[34px] leading-[1.1] font-bold tracking-[-0.03em] text-text">
+        <h2 id={id} className="mt-2 text-[34px] leading-[1.1] font-bold tracking-[-0.03em] text-text">
           {title}
         </h2>
         {children}
@@ -39,36 +41,76 @@ function BoxGrid({ children }: { children: React.ReactNode }) {
   return <ul className="grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-4">{children}</ul>;
 }
 
-function Box({ title, children }: { title: string; children: React.ReactNode }) {
+function Box({ title, shot, children }: { title: string; shot?: string; children: React.ReactNode }) {
   return (
-    <li className="rounded-readout border bg-surface px-5 py-[18px]">
-      <h3 className="mb-1.5 font-display text-[20px] leading-tight font-semibold text-text">{title}</h3>
-      <p className="text-[16px] leading-[1.6]">{children}</p>
+    <li className="flex flex-col gap-4 rounded-readout border bg-surface px-5 py-[18px]">
+      <div>
+        <h3 className="mb-1.5 font-display text-[20px] leading-tight font-semibold text-text">{title}</h3>
+        <p className="text-[16px] leading-[1.6]">{children}</p>
+      </div>
+      {shot ? <Shot name={shot} size="card" /> : null}
     </li>
   );
 }
 
-/** A left-to-right flow of labelled nodes. `key` marks the step the section is about. */
+// Laid-out widths for next/image `sizes`: the section column is about 820px wide.
+const SHOT_SIZES = {
+  full: "(min-width: 1200px) 820px, (min-width: 768px) 68vw, 100vw",
+  narrow: "(min-width: 768px) 440px, 100vw",
+  side: "(min-width: 768px) 240px, 70vw",
+  card: "(min-width: 768px) 260px, 90vw",
+} as const;
+
+/** A case study screenshot by name (src/lib/case-shots.ts). */
+function Shot({ name, size = "full" }: { name: string; size?: keyof typeof SHOT_SIZES }) {
+  if (!isShotName(name)) throw new Error(`Unknown case study shot: ${name}`);
+  return (
+    <CaseFigure
+      name={name}
+      sizes={SHOT_SIZES[size]}
+      className={cn(size === "narrow" && "max-w-[440px]", size === "side" && "max-md:mx-auto max-md:max-w-[300px]")}
+    />
+  );
+}
+
+/** Content with a screenshot beside it from 768px (below it on phones). */
+function Beside({ shot, children }: { shot: string; children: React.ReactNode }) {
+  return (
+    <div className="grid items-start gap-6 md:grid-cols-[minmax(0,1fr)_240px]">
+      {children}
+      <Shot name={shot} size="side" />
+    </div>
+  );
+}
+
+/** Renders `backticked` spans of a plain string as inline code. */
+function inlineCode(text: string) {
+  return text.split(/`([^`]+)`/).map((part, i) => (i % 2 ? <code key={i} className="font-mono text-[0.92em]">{part}</code> : part));
+}
+
+/**
+ * A flow of labelled nodes, read left to right and top to bottom: a grid of
+ * `cols` columns from 768px (arrows between neighbours in a row), one column
+ * with down arrows below that. `key` marks the step the section is about.
+ */
 function Flow({ label, steps, refund = false }: { label: string; steps: [string, string, string?][]; refund?: boolean }) {
   return (
-    <ol aria-label={label} className="flex flex-wrap items-stretch gap-2.5">
-      {steps.map(([name, what, mark], i) => (
-        <li key={name} className="flex min-w-[150px] flex-[1_1_150px] items-stretch gap-2.5">
-          <div
-            className={cn(
-              "flex-1 rounded-[14px] border border-border-strong bg-surface px-4 py-3.5",
-              mark === "key" && "border-ch1",
-              refund && "border-dashed",
-            )}
-          >
-            <p className={cn("label", refund ? "text-ch2" : mark === "key" ? "text-ch1" : "text-muted")}>{name}</p>
-            <p className="mt-1.5 text-small text-text">{what}</p>
-          </div>
-          {i < steps.length - 1 ? (
-            <span aria-hidden="true" className={cn("self-center font-mono", refund ? "text-ch2" : "text-ch1")}>
-              →
-            </span>
-          ) : null}
+    <ol
+      aria-label={label}
+      className={cn("flow", refund && "flow-refund")}
+      style={{ "--cols": refund ? steps.length : Math.min(3, steps.length) } as React.CSSProperties}
+    >
+      {steps.map(([name, what, mark]) => (
+        <li
+          key={name}
+          className={cn(
+            "flow-step rounded-[14px] border border-border-strong bg-surface px-4 py-3.5",
+            mark === "key" && "border-ch1",
+            refund && "border-dashed",
+          )}
+        >
+          <p className={cn("label", refund ? "text-ch2" : mark === "key" ? "text-ch1" : "text-muted")}>{name}</p>
+          <p className="mt-1.5 text-small text-text">{inlineCode(what)}</p>
         </li>
       ))}
     </ol>
@@ -110,6 +152,23 @@ function Cuts({ items }: { items: [string, string][] }) {
   );
 }
 
+/** Short points with a bold lead-in. */
+function Points({ items }: { items: [string, string][] }) {
+  return (
+    <ul className="flex flex-col gap-3">
+      {items.map(([lead, text]) => (
+        <li key={lead} className="border-l-2 border-border-strong pl-4">
+          <strong className="font-semibold text-text">{lead}:</strong> {text}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function List(props: React.ComponentProps<"ul">) {
+  return <ul {...props} className="flex list-disc flex-col gap-2 pl-5" />;
+}
+
 function Callout({ children }: { children: React.ReactNode }) {
   return <p className="border-l-2 border-ch2 pl-4 text-text">{children}</p>;
 }
@@ -134,7 +193,7 @@ function Timeline({ items }: { items: [string, string][] }) {
   );
 }
 
-const components = { Section, BoxGrid, Box, Flow, CodePanel, Cuts, Callout, Timeline, pre: Pre };
+const components = { Section, BoxGrid, Box, Shot, Beside, Flow, CodePanel, Points, Cuts, Callout, Timeline, pre: Pre, ul: List };
 
 export function MDXContent({ code }: { code: string }) {
   const Content = new Function(code)({ ...runtime }).default as React.ComponentType<{ components: typeof components }>;

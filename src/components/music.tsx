@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { arrangements, releases, site } from "#content";
 import { SectionHeader } from "@/components/section-header";
 import { SpotifyEmbed } from "@/components/spotify-embed";
@@ -15,27 +16,27 @@ const latest = [...releases].sort((a, b) => a.order - b.order)[0];
 
 export function Music() {
   return (
-    <section id="music" aria-labelledby="music-title" data-thread="CH2 · Music" data-channel="ch2" className="wrap section-y flex flex-col gap-8">
+    <section id="music" aria-labelledby="music-title" className="wrap section-y flex flex-col gap-8">
       <SectionHeader
         id="music-title"
         label="CH2 · A Cappella"
         labelClassName="text-ch2"
         title={site.music.title}
         action={
-          <a href={site.music.action.href} data-magnetic="" className={buttonVariants({ variant: "ch2" })}>
+          <Link href={site.music.action.href} className={buttonVariants({ variant: "ch2" })}>
             {site.music.action.label}
-          </a>
+          </Link>
         }
       />
 
-      {/* Static bars; while audio plays they follow the live frequency data (DESIGN.md §9.4). */}
+      {/* Static bars that rise once on enter; while audio plays they follow the live frequency data (DESIGN.md §9.5, §9.7). */}
       <div aria-hidden="true" data-spectrum="" className="flex h-16 items-end gap-1">
         {BARS.map((bar, i) => (
           <div
             key={i}
             data-level={bar.level}
             className={cn("h-full flex-1 origin-bottom rounded-t-[2px]", bar.lit ? "bg-ch2" : "bg-ch2-dim")}
-            style={{ transform: `scaleY(${bar.level})` }}
+            style={{ "--level": bar.level, "--i": i } as React.CSSProperties}
           />
         ))}
       </div>
@@ -60,7 +61,7 @@ export function Music() {
           <span className="label text-muted">{site.music.catalogLabel}</span>
         </div>
 
-        <div className="card flex-[1_1_420px]">
+        <div className="card release-card flex-[1_1_420px]">
           <h3 className="label font-mono text-ch2">Latest Release</h3>
           <div>
             <p className="font-display text-[22px] leading-tight font-medium">{latest.title}</p>

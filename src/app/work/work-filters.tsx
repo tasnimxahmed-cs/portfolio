@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 
+import { FilterPill, MotionScope, ReflowList } from "@/components/reflow";
 import { cn } from "@/lib/utils";
 
 export type Category = "full-stack" | "data" | "audio";
@@ -43,10 +44,12 @@ function setFilter(filter: Filter) {
   for (const onChange of listeners) onChange();
 }
 
-export const segmentClass = cn(
-  "inline-flex min-h-11 items-center rounded-full border border-border-strong px-[18px] text-small font-semibold text-text",
-  "transition-[color,background-color,border-color] duration-150 ease-out hover:border-text-2",
-  "aria-pressed:border-ch1 aria-pressed:bg-ch1 aria-pressed:text-on-ch1",
+// The active background is a separate pill that slides between options (FilterPill).
+const segmentClass = cn(
+  "relative isolate inline-flex min-h-11 items-center rounded-full border border-border-strong px-[18px] text-small font-semibold text-text",
+  "transition-[color,border-color,scale] duration-150 ease-out hover:border-text focus-visible:border-text active:scale-[0.97] active:duration-100",
+  // The label darkens as the sliding pill arrives under it, not before.
+  "aria-pressed:border-ch1 aria-pressed:text-on-ch1 aria-pressed:delay-100",
 );
 
 /**
@@ -63,7 +66,7 @@ export function WorkBrowser({
   const filter = useSyncExternalStore(subscribe, readFilter, () => "all" as const);
   const shown = filter === "all" ? cards : cards.filter((c) => c.categories.includes(filter));
   return (
-    <>
+    <MotionScope>
       <section className="wrap flex flex-wrap items-end justify-between gap-6 pt-14 pb-10 md:pt-20">
         {intro}
         <div role="group" aria-label="Filter Projects" className="flex flex-wrap gap-2">
@@ -75,6 +78,7 @@ export function WorkBrowser({
               onClick={() => setFilter(f.id)}
               className={segmentClass}
             >
+              {filter === f.id && <FilterPill id="work-filter-pill" />}
               {f.label}
             </button>
           ))}
@@ -84,14 +88,12 @@ export function WorkBrowser({
         <p aria-live="polite" className="label mb-5 text-muted">
           {shown.length} {shown.length === 1 ? "Project" : "Projects"}
         </p>
-        <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,520px),1fr))] gap-6">
-          {shown.map((c) => (
-            <li key={c.id} className="flex">
-              {c.node}
-            </li>
-          ))}
-        </ul>
+        <ReflowList
+          items={shown}
+          className="relative grid grid-cols-[repeat(auto-fill,minmax(min(100%,520px),1fr))] gap-6"
+          itemClassName="flex"
+        />
       </section>
-    </>
+    </MotionScope>
   );
 }
