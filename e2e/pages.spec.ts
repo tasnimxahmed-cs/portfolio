@@ -23,15 +23,19 @@ async function axe(page: Page) {
 
 for (const route of ROUTES) {
   test.describe(route.path, () => {
-    test("has no axe violations, one H1 and no sideways scroll", async ({ page }) => {
+    test("has no axe violations, one H1 and no sideways scroll", async ({ page, isMobile }) => {
       await page.goto(route.path);
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(route.h1);
       expect(await axe(page)).toEqual([]);
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       expect(overflow).toBeLessThanOrEqual(0);
       // The current section is marked in the shared nav.
+      // On phones the links live in the Menu sheet, which gets its own axe pass.
       if (route.path.startsWith("/work")) {
-        await expect(page.getByRole("banner").getByRole("link", { name: "Work" })).toHaveAttribute("aria-current", "page");
+        if (isMobile) await page.getByRole("button", { name: "Menu" }).click();
+        const nav = isMobile ? page.getByRole("dialog", { name: "Menu" }) : page.getByRole("banner");
+        await expect(nav.getByRole("link", { name: /^Work/ })).toHaveAttribute("aria-current", "page");
+        if (isMobile) expect(await axe(page)).toEqual([]);
       }
     });
   });

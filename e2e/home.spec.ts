@@ -37,7 +37,10 @@ test.describe("home page", () => {
     await expect(titles).toHaveText(["Full Score A Cappella", "HuLA · Hunter Logic App", "Thurman Plate"]);
   });
 
-  test("keeps sound off until a click, and remembers the choice", async ({ page }) => {
+  test("keeps sound off until a click, and remembers the choice", async ({ page, isMobile }) => {
+    // On phones the Sound toggle lives in the Menu sheet.
+    const openMenu = async () => isMobile && (await page.getByRole("button", { name: "Menu" }).click());
+    await openMenu();
     const toggle = page.getByRole("button", { name: /^Sound (On|Off)$/ });
     await expect(toggle).toHaveText("Sound Off");
     await expect(toggle).toHaveAttribute("aria-pressed", "false");
@@ -45,6 +48,7 @@ test.describe("home page", () => {
     await expect(toggle).toHaveText("Sound On");
     await expect(toggle).toHaveAttribute("aria-pressed", "true");
     await page.reload();
+    await openMenu();
     await expect(page.getByRole("button", { name: "Sound On" })).toBeVisible();
   });
 
@@ -98,7 +102,7 @@ test.describe("home page", () => {
     await expect(control).toHaveAccessibleName("Stop my beatbox");
     await expect(control).toHaveText("■Stop");
     await expect.poll(() => audio.some((u) => /\/audio\/vp\/web\/phrase\.(ogg|m4a)$/.test(u))).toBe(true);
-    await expect(page.getByRole("button", { name: "Sound On" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Sound On", includeHidden: true }).first()).toBeAttached();
     await control.click();
     await expect(control).not.toHaveAttribute("data-playing", /.*/);
     await expect(hear).toHaveText("▶Hear My Beatbox");

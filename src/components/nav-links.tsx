@@ -13,7 +13,7 @@ export const NAV_LINKS = [
   { label: "Contact", href: "/contact", section: "/contact" },
 ] as const;
 
-function isCurrent(pathname: string, section?: string) {
+export function isCurrent(pathname: string, section?: string) {
   return !!section && (pathname === section || pathname.startsWith(`${section}/`));
 }
 

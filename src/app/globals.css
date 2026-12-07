@@ -661,6 +661,40 @@ html[data-boot] .scope-static {
   max-height: calc(94dvh - 56px);
   object-fit: contain;
 }
+/* Mobile menu sheet (below 768px): full screen, fades in with an 8px rise.
+   Calm and reduced motion make the transition instant (see the Calm rules). */
+.mobile-menu {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow-y: auto;
+  background: var(--color-bg);
+  color: var(--color-text);
+  opacity: 1;
+  translate: 0 0;
+  transition:
+    opacity 200ms var(--ease-out),
+    translate 200ms var(--ease-out);
+  @starting-style {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+.mobile-menu::backdrop {
+  background: var(--color-bg);
+}
+@media (min-width: 768px) {
+  .mobile-menu {
+    display: none;
+  }
+}
+
 /* Page scroll stays put while a lightbox or the mobile menu is open. */
 html:has(dialog[open]) {
   overflow: hidden;
