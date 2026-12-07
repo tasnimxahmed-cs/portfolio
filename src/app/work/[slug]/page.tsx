@@ -38,6 +38,8 @@ export default async function CaseStudyPage({ params }: PageProps<"/work/[slug]"
   return (
     <PageTransition key={study.slug}>
       <main id="main">
+        {/* DESIGN.md §9.5: reading progress, a 2px CH1 line under the nav (CSS scroll timeline). */}
+        <div aria-hidden="true" className="reading-progress" />
         <header className="wrap flex flex-col gap-[22px] pt-12 md:pt-16">
           <nav aria-label="Breadcrumb" className="label text-muted">
             <ol className="flex flex-wrap items-center gap-x-2">

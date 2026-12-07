@@ -159,3 +159,84 @@ test("runs no effects when motion is reduced", async ({ page }, info) => {
   await expect(page.locator('[data-rule="pending"]')).toHaveCount(0);
   await expect(page.locator("[data-countup]").first()).toHaveText("235+");
 });
+
+/** Resolves a color token to its computed rgb() string, for comparing with --glow. */
+const tokenColor = (page: Page, token: string) =>
+  page.evaluate((token) => {
+    const probe = document.createElement("i");
+    probe.style.color = `var(${token})`;
+    document.body.append(probe);
+    const color = getComputedStyle(probe).color;
+    probe.remove();
+    return color;
+  }, token);
+
+test.describe("environment and scroll moments", () => {
+  test("shows the channel switch band with its copy", async ({ page }) => {
+    await page.goto("/");
+    const band = page.locator("#switch");
+    await expect(band.getByRole("heading", { level: 2, name: "Switching Channels." })).toBeVisible();
+    await expect(band.getByText("CH1 → CH2")).toBeVisible();
+    await expect(band.getByText("Off the clock, I beatbox, arrange and mix for Full Score A Cappella.")).toBeVisible();
+    // It sits between the Mission Log and Music.
+    const order = await page.locator("main > section").evaluateAll((els) => els.map((el) => el.id));
+    expect(order.indexOf("switch")).toBe(order.indexOf("log") + 1);
+    expect(order[order.indexOf("switch") + 1]).toBe("music");
+  });
+
+  test("uses CH2 on /music pages and CH1 elsewhere", async ({ page }) => {
+    await page.goto("/music/arrangements");
+    const glow = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--glow").trim());
+    expect(await glow()).toBe(await tokenColor(page, "--color-ch2"));
+    await page.goto("/work");
+    expect(await glow()).toBe(await tokenColor(page, "--color-ch1"));
+  });
+
+  test("switches the glow from CH1 to CH2 through the band", async ({ page }, info) => {
+    test.skip(info.project.name !== "1440-dark", "1440-dark project only");
+    await page.goto("/");
+    const glow = page.locator(".backdrop-glow");
+    const read = () => glow.evaluate((el) => getComputedStyle(el).getPropertyValue("--glow").trim());
+    expect(await read()).toBe(await tokenColor(page, "--color-ch1"));
+    await page.locator("#music").evaluate((el) => el.scrollIntoView({ behavior: "instant" }));
+    await expect.poll(read).toBe(await tokenColor(page, "--color-ch2"));
+    // Selections after the band are amber outright.
+    expect(await page.locator("#music").evaluate((el) => getComputedStyle(el).getPropertyValue("--glow").trim())).toBe(
+      await tokenColor(page, "--color-ch2"),
+    );
+  });
+
+  test("raises the spectrum once and fills the case study progress line", async ({ page }, info) => {
+    test.skip(info.project.name !== "1440-dark", "1440-dark project only");
+    await page.goto("/");
+    await settled(page);
+    const spectrum = page.locator("[data-spectrum]");
+    await expect(spectrum).toHaveAttribute("data-rise", "pending");
+    await spectrum.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+    await expect(spectrum).toHaveAttribute("data-rise", "up");
+
+    await page.goto("/work/full-score");
+    const bar = page.locator(".reading-progress");
+    const scale = () => bar.evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).a);
+    expect(await scale()).toBeLessThan(0.05);
+    await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight / 2, behavior: "instant" }));
+    await expect.poll(scale).toBeGreaterThan(0.3);
+  });
+
+  test("shows every scroll moment's final state when motion is reduced", async ({ page }, info) => {
+    test.skip(info.project.name !== "reduced-motion", "Reduced-motion project only");
+    await page.goto("/");
+    await settled(page);
+    await expect(page.locator(".channel-band-label")).toHaveCSS("color", await tokenColor(page, "--color-ch2"));
+    await expect(page.locator(".band-square")).toHaveCSS("opacity", "0");
+    await expect(page.locator(".band-voice")).toHaveCSS("opacity", "1");
+    await expect(page.locator(".backdrop-grid")).toHaveCSS("animation-name", "none");
+    for (const rule of await page.locator(".log-rule").all()) {
+      expect(await rule.evaluate((el) => getComputedStyle(el, "::before").transform)).toBe("none");
+    }
+    await expect(page.locator("[data-spectrum]")).not.toHaveAttribute("data-rise", /.*/);
+    await page.goto("/work/full-score");
+    await expect(page.locator(".reading-progress")).toBeHidden();
+    await expect(page.locator(".section-num").last()).toHaveCSS("animation-name", "none");
+  });
+});

@@ -24,6 +24,10 @@ music:
     href: /contact?topic=commission
   stockLine: Scores, demo previews and checkout are on the way.
   catalogLabel: Full Catalog · Coming Soon
+channelSwitch:
+  label: CH1 → CH2
+  title: Switching Channels.
+  body: Off the clock, I beatbox, arrange and mix for Full Score A Cappella.
 lab:
   label: Lab · Coming Soon
   title: Beatbox Sequencer

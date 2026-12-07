@@ -1,4 +1,6 @@
+import { site } from "#content";
 import { About } from "@/components/about";
+import { ChannelSwitch } from "@/components/channel-switch";
 import { Lab } from "@/components/lab";
 import { MissionLog } from "@/components/mission-log";
 import { Music } from "@/components/music";
@@ -15,6 +17,7 @@ export default function Home() {
           <ScopeHero />
           <SelectedWork />
           <MissionLog />
+          <ChannelSwitch {...site.channelSwitch} />
           <Music />
           <Lab />
           <About />

@@ -15,8 +15,9 @@ export function mountExperience({ calm }: { calm: boolean }): Teardown {
     });
 
   if (!calm) {
-    if (has("[data-rule]")) load(import("./rules"));
     if (has("[data-countup]")) load(import("./countup"));
+    if (has("[data-spectrum]")) load(import("./rise"));
+    if (has(".backdrop")) load(import("./backdrop"));
   }
 
   return () => {

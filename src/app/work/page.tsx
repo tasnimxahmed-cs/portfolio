@@ -27,12 +27,13 @@ function Card({ project, index }: { project: Project; index: number }) {
     <article
       id={project.slug}
       aria-labelledby={`${project.slug}-title`}
-      className="flex w-full scroll-mt-6 flex-col overflow-hidden rounded-card border bg-surface"
+      className="work-card flex w-full scroll-mt-6 flex-col overflow-hidden rounded-card border bg-surface"
     >
       <div className="theme-dark relative h-[120px] border-b bg-scope">
-        <svg viewBox="0 0 520 120" preserveAspectRatio="none" className="block h-[120px] w-full" aria-hidden="true">
+        <svg viewBox="0 0 520 120" preserveAspectRatio="none" className="card-wave block h-[120px] w-full" aria-hidden="true">
           <path
             d={signature(work.signature.kind, work.signature.seed)}
+            pathLength={1}
             fill="none"
             strokeWidth="1.75"
             className={cn("opacity-90", amber ? "stroke-ch2" : "stroke-ch1")}
@@ -41,7 +42,7 @@ function Card({ project, index }: { project: Project; index: number }) {
         <span
           aria-hidden="true"
           className={cn(
-            "absolute bottom-3 left-6 font-display text-[44px] leading-none font-bold text-transparent",
+            "card-num absolute bottom-3 left-6 font-display text-[44px] leading-none font-bold text-transparent",
             amber ? "[-webkit-text-stroke:1.25px_var(--color-ch2)]" : "[-webkit-text-stroke:1.25px_var(--color-ch1)]",
           )}
         >

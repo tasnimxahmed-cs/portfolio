@@ -238,8 +238,8 @@
     touch-action: manipulation;
   }
   ::selection {
-    background: var(--color-ch1);
-    color: var(--color-on-ch1);
+    background: var(--glow);
+    color: var(--color-bg);
   }
   /*
    * Calm (DESIGN.md §9.1): "Motion: Calm", or reduced motion with no explicit
@@ -399,7 +399,6 @@ html[data-motion="full"] .scope-drift {
 @supports (animation-timeline: view()) {
   html[data-motion="full"] .handoff-rule {
     border-top-color: transparent;
-    view-timeline: --handoff block;
   }
   html[data-motion="full"] .handoff-rule::before {
     content: "";
@@ -410,7 +409,7 @@ html[data-motion="full"] .scope-drift {
     background: var(--color-border);
     transform-origin: left;
     animation: handoff-rule linear both;
-    animation-timeline: --handoff;
+    animation-timeline: --card;
     animation-range: entry 0% entry 80%;
   }
 }
@@ -475,6 +474,304 @@ html[data-boot] .scope-static {
   }
 }
 
+/*
+ * DESIGN.md §9.4 Channel color. --glow is the current channel: CH2 on /music/*,
+ * CH1 everywhere else, and on / it turns CH2 at the channel switch band (the
+ * backdrop glow and label animate on the band's timeline; the sections after
+ * it are CH2 outright, so selections there are amber). Registered as a color
+ * so it interpolates.
+ */
+@property --glow {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #6ef5c2;
+}
+:root {
+  --glow: var(--color-ch1);
+}
+/* React <Activity> keeps visited routes in the DOM with an inline display:none;
+   only the visible <main> sets the channel. */
+:root:has(main[data-channel="ch2"]:not([style*="display: none"])),
+#switch ~ * {
+  --glow: var(--color-ch2);
+}
+
+/* §9.4 Backdrop (backdrop.tsx): fixed behind all content. */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  contain: strict;
+}
+.backdrop > * {
+  position: absolute;
+  inset: 0;
+}
+.backdrop-grid {
+  /* Taller by the drift distance (--scroll-max from experience/backdrop.ts). */
+  bottom: auto;
+  height: calc(100% + var(--scroll-max, 0px) * 0.1);
+  --line: color-mix(in oklab, var(--color-text) 3.5%, transparent);
+  background-image:
+    linear-gradient(to right, var(--line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--line) 1px, transparent 1px);
+  background-size: 60px 26px;
+}
+.backdrop-glow {
+  background: radial-gradient(70% 55% at 50% -8%, color-mix(in oklab, var(--glow) 8%, transparent), transparent 72%);
+}
+.backdrop-vignette {
+  background: radial-gradient(125% 95% at 50% 42%, transparent 58%, rgb(0 0 0 / 0.38));
+  @media (prefers-color-scheme: light) {
+    background: radial-gradient(125% 95% at 50% 42%, transparent 62%, rgb(0 0 0 / 0.04));
+  }
+}
+
+/* §9.5 Channel switch band (channel-switch.tsx). The base styles are the final,
+   amber state: what Calm, reduced motion and older browsers see. */
+.channel-band-inner {
+  display: flex;
+  min-height: 100svh;
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(32px, 6vh, 64px);
+  overflow: hidden;
+  padding-block: 72px;
+}
+@media (min-width: 768px) {
+  .channel-band {
+    height: 140vh;
+  }
+  .channel-band-inner {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    min-height: 0;
+  }
+}
+.channel-band-label {
+  color: var(--color-ch2);
+}
+.band-square path {
+  stroke: var(--color-ch1);
+}
+.band-mix path {
+  stroke: color-mix(in oklab, var(--color-ch1), var(--color-ch2));
+}
+.band-voice path {
+  stroke: var(--color-ch2);
+}
+.band-square,
+.band-mix {
+  opacity: 0;
+}
+
+/* §9.5 Case study reading progress: off unless it can follow the scroll. */
+.reading-progress {
+  display: none;
+}
+
+/*
+ * §9.4–9.5 scroll-linked moments. CSS scroll-driven animations only (no scroll
+ * listeners), and only with motion on: the Calm rule shortens time-based
+ * animations, but scroll timelines ignore durations, so these are gated
+ * explicitly on html[data-motion="full"].
+ */
+@supports (animation-timeline: scroll()) {
+  html[data-motion="full"] .backdrop-grid {
+    animation: backdrop-drift linear both;
+    animation-timeline: scroll(root block);
+  }
+  html[data-motion="full"] .reading-progress {
+    display: block;
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    height: 2px;
+    margin-bottom: -2px;
+    background: var(--color-ch1);
+    transform-origin: left;
+    animation: grow-x linear both;
+    animation-timeline: scroll(root block);
+  }
+}
+@supports (animation-timeline: view()) {
+  html[data-motion="full"] body {
+    timeline-scope: --band;
+  }
+  html[data-motion="full"] .channel-band {
+    view-timeline: --band block;
+    --band-range: contain 0% contain 100%;
+  }
+  @media (max-width: 767px) {
+    html[data-motion="full"] .channel-band {
+      --band-range: cover 25% cover 75%;
+    }
+  }
+  html[data-motion="full"] :is(.channel-band-label, .band-square, .band-mix, .band-voice, .backdrop-glow) {
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-timeline: --band;
+    animation-range: var(--band-range, contain 0% contain 100%);
+  }
+  html[data-motion="full"] .channel-band-label {
+    animation-name: band-label;
+  }
+  html[data-motion="full"] .band-square {
+    animation-name: band-square;
+  }
+  html[data-motion="full"] .band-mix {
+    animation-name: band-mix;
+  }
+  /* The voice draws left to right with a clip (its x only increases), which
+     stays exact on a stretched, non-scaling-stroke SVG, unlike a dash. */
+  html[data-motion="full"] .band-voice {
+    animation-name: band-voice;
+  }
+  html[data-motion="full"] .backdrop-glow {
+    animation-name: band-glow;
+    /* The band lives in <main>; the backdrop reads its range from the root. */
+    animation-range: contain 0% contain 100%;
+  }
+  @media (max-width: 767px) {
+    html[data-motion="full"] .backdrop-glow {
+      animation-range: cover 25% cover 75%;
+    }
+  }
+
+  /* Cards: the waveform draws in and the outlined number lights as each enters. */
+  html[data-motion="full"] :is(.project-row, .work-card) {
+    view-timeline: --card block;
+  }
+  html[data-motion="full"] .card-wave path {
+    stroke-dasharray: 1;
+    animation: draw-in linear both;
+    animation-timeline: --card;
+    animation-range: entry 0% entry 60%;
+  }
+  html[data-motion="full"] .card-num {
+    animation: light-up linear both;
+    animation-timeline: --card;
+    animation-range: entry 0% entry 60%;
+  }
+
+  /* Mission log: top rules draw left to right, staggered by position (--i). */
+  html[data-motion="full"] .log-rule {
+    view-timeline: --rule block;
+  }
+  html[data-motion="full"] .log-rule::before {
+    transform-origin: left;
+    animation: grow-x linear both;
+    animation-timeline: --rule;
+    animation-range: entry calc(10% + var(--i, 0) * 6%) entry calc(70% + var(--i, 0) * 6%);
+  }
+
+  /* Case study: each section label lights as its section reaches mid-screen. */
+  html[data-motion="full"] .section-num {
+    animation: section-lit linear both;
+    animation-timeline: view();
+    animation-range: cover 50vh cover calc(50vh + 48px);
+  }
+}
+@keyframes backdrop-drift {
+  to {
+    transform: translateY(calc(var(--scroll-max, 0px) * -0.1));
+  }
+}
+@keyframes grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes draw-in {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes light-up {
+  from {
+    opacity: 0.3;
+  }
+}
+@keyframes section-lit {
+  from {
+    color: var(--color-muted);
+  }
+}
+@keyframes band-label {
+  0%,
+  40% {
+    color: var(--color-ch1);
+  }
+  60%,
+  100% {
+    color: var(--color-ch2);
+  }
+}
+@keyframes band-glow {
+  0%,
+  30% {
+    --glow: var(--color-ch1);
+  }
+  70%,
+  100% {
+    --glow: var(--color-ch2);
+  }
+}
+@keyframes band-square {
+  0%,
+  35% {
+    opacity: 1;
+  }
+  55%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes band-mix {
+  0%,
+  30% {
+    opacity: 0;
+  }
+  50% {
+    opacity: 1;
+  }
+  72%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes band-voice {
+  0%,
+  50% {
+    clip-path: inset(0 100% 0 0);
+    opacity: 0;
+  }
+  58% {
+    opacity: 1;
+  }
+  100% {
+    clip-path: inset(0 0 0 0);
+    opacity: 1;
+  }
+}
+
+/* §9.5 Spectrum bars rise once on enter (rise.ts sets data-rise; 400 ms in all). */
+html[data-motion="full"] [data-spectrum][data-rise="pending"] > * {
+  transform: scaleY(0.04) !important;
+}
+html[data-motion="full"] [data-spectrum][data-rise="up"] > * {
+  transition: transform 240ms var(--ease-out) calc(var(--i, 0) * 2.85ms);
+}
+html[data-pulsing] [data-spectrum] > * {
+  transition: none;
+}
+
 /* §9.4 Pulse: --pulse (0–1) is written only on the three elements below, and
    only while audio plays. Not inherited, so each frame restyles just those. */
 @property --pulse {
@@ -492,15 +789,6 @@ html[data-pulsing] .sound-pill[aria-pressed="true"] {
   box-shadow: 0 0 0 calc(var(--pulse) * 4px) color-mix(in oklab, var(--color-ch1) 40%, transparent);
 }
 
-/* §9.5 Mission log rules draw left to right (rules.ts staggers --rule-delay). */
-.log-rule::before {
-  content: "";
-  transform-origin: left;
-  transition: transform 400ms var(--ease-out) var(--rule-delay, 0ms);
-}
-.log-rule[data-rule="pending"]::before {
-  transform: scaleX(0);
-}
 
 /* §9.5 Project rows: the outlined number fills (200 ms), and the signature sweeps in (600 ms). */
 .project-num {
@@ -585,14 +873,9 @@ html[data-motion="calm"] .project-sig {
   position: absolute;
   inset: auto 0 -1px;
   height: 1px;
-  background: var(--color-ch1);
+  background: var(--glow);
   pointer-events: none;
   view-transition-name: nav-scan;
-}
-/* React <Activity> keeps visited routes in the DOM with an inline display:none;
-   only the visible <main> sets the channel. */
-:root:has(main[data-channel="ch2"]:not([style*="display: none"])) .nav-scan {
-  background: var(--color-ch2);
 }
 :root:active-view-transition .nav-scan {
   display: block;

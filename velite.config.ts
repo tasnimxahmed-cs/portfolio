@@ -31,6 +31,7 @@ const site = defineCollection({
       stockLine: s.string(),
       catalogLabel: s.string(),
     }),
+    channelSwitch: s.object({ label: s.string(), title: s.string(), body: s.string() }),
     lab: s.object({ label: s.string(), title: s.string(), line: s.string() }),
     contact: s.object({
       heading: s.string(),

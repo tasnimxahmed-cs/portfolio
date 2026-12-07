@@ -29,14 +29,14 @@ export function Music() {
         }
       />
 
-      {/* Static bars; while audio plays they follow the live frequency data (DESIGN.md §9.4). */}
+      {/* Static bars that rise once on enter; while audio plays they follow the live frequency data (DESIGN.md §9.5, §9.7). */}
       <div aria-hidden="true" data-spectrum="" className="flex h-16 items-end gap-1">
         {BARS.map((bar, i) => (
           <div
             key={i}
             data-level={bar.level}
             className={cn("h-full flex-1 origin-bottom rounded-t-[2px]", bar.lit ? "bg-ch2" : "bg-ch2-dim")}
-            style={{ transform: `scaleY(${bar.level})` }}
+            style={{ transform: `scaleY(${bar.level})`, "--i": i } as React.CSSProperties}
           />
         ))}
       </div>

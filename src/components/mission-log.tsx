@@ -11,10 +11,10 @@ export function MissionLog() {
           Mission Log
         </h2>
         <ol className="flex flex-wrap gap-6">
-          {roles.map((role) => (
+          {roles.map((role, i) => (
             <li
               key={role.company}
-              data-rule=""
+              style={{ "--i": i } as React.CSSProperties}
               className={cn(
                 "log-rule relative flex-[1_1_230px] pt-4 before:absolute before:inset-x-0 before:top-0 before:h-0.5",
                 role.current ? "before:bg-ch1" : "before:bg-border-strong",

@@ -22,7 +22,7 @@ function Section({
   const id = `section-${n}`;
   return (
     <section aria-labelledby={id} className="flex flex-wrap gap-x-16 gap-y-6 pt-[72px] md:pt-[88px]">
-      <p className={cn("label min-w-0 flex-[1_1_220px]", channel === "ch2" ? "text-ch2" : "text-ch1")}>
+      <p className={cn("section-num label min-w-0 flex-[1_1_220px]", channel === "ch2" ? "text-ch2" : "text-ch1")}>
         {n} · {label}
       </p>
       <div className="flex min-w-0 flex-[3_1_620px] flex-col gap-[18px] text-[18px] leading-[1.65] text-text-2">
