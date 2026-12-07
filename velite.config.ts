@@ -193,6 +193,8 @@ const caseStudies = defineCollection({
     results: s.array(
       s.object({ value: s.string(), label: s.string(), long: s.string().optional(), quiet: s.boolean().default(false) }),
     ),
+    // The scale strip under the results (mono chips and an "as of" note).
+    scale: s.object({ items: s.array(s.string()).min(1), note: s.string() }).optional(),
     next: s.object({ title: s.string(), href }),
     body: s.mdx(),
   }),

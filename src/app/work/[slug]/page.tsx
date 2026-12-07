@@ -107,6 +107,19 @@ export default async function CaseStudyPage({ params }: PageProps<"/work/[slug]"
           ))}
         </section>
 
+        {study.scale ? (
+          <div className="wrap flex flex-col gap-2.5 pt-8">
+            <ul aria-label="Scale" className="flex flex-wrap gap-2">
+              {study.scale.items.map((item) => (
+                <li key={item} className="chip">
+                  {item}
+                </li>
+              ))}
+            </ul>
+            <p className="label text-muted">{study.scale.note}</p>
+          </div>
+        ) : null}
+
         <article aria-label={`${study.title} Case Study`} className="wrap">
           <MDXContent code={study.body} />
         </article>

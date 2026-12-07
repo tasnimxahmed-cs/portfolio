@@ -86,9 +86,12 @@ test.describe("/work filters", () => {
 });
 
 test.describe("/work/full-score", () => {
-  test("has sections 01–07, no code links, and links on to HuLA", async ({ page }) => {
+  test("has sections 01–09, the scale strip, no code links, and links on to HuLA", async ({ page }) => {
     await page.goto("/work/full-score");
-    await expect(page.locator("article h2")).toHaveCount(7);
+    await expect(page.locator("article h2")).toHaveCount(9);
+    await expect(page.getByRole("list", { name: "Scale" }).getByRole("listitem")).toHaveCount(5);
+    await expect(page.locator("main")).not.toContainText("32 Commits");
+    await expect(page.locator("main")).not.toContainText("Known Gaps");
     await expect(page.locator('main a[href*="github.com"]')).toHaveCount(0);
     await expect(page.getByRole("link", { name: /View Code/ })).toHaveCount(0);
     await expect(page.getByRole("link", { name: /Visit fullscorenyc\.com/ })).toHaveAttribute("href", "https://www.fullscorenyc.com");

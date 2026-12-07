@@ -585,6 +585,48 @@ html[data-boot] .scope-static {
   opacity: 0;
 }
 
+/* Case study flow diagram: arrows sit in the gaps (decorative, alt text ""). */
+.flow {
+  --gap: 34px;
+  display: grid;
+  gap: var(--gap);
+  grid-template-columns: 1fr;
+}
+.flow-step {
+  position: relative;
+}
+.flow-step:not(:last-child)::after {
+  content: "↓" / "";
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  translate: -50% 4px;
+  font-family: var(--font-mono);
+  color: var(--color-ch1);
+}
+.flow-refund .flow-step::after {
+  color: var(--color-ch2);
+}
+@media (min-width: 768px) {
+  .flow {
+    --gap: 30px;
+    grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+    row-gap: 16px;
+  }
+  .flow-step:not(:last-child)::after {
+    content: "→" / "";
+    left: 100%;
+    top: 50%;
+    translate: 0 -50%;
+    width: var(--gap);
+    text-align: center;
+  }
+  /* A row's last step has no arrow; the next row continues the read. */
+  .flow:not(.flow-refund) .flow-step:nth-child(3n)::after {
+    content: none;
+  }
+}
+
 /* §9.5 Case study reading progress: off unless it can follow the scroll. */
 .reading-progress {
   display: none;
