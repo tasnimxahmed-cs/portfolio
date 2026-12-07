@@ -1,5 +1,6 @@
 // Encodes the WAV sources in public/audio/vp/ to web copies (DESIGN.md §6).
-// Usage: pnpm audio   (needs ffmpeg on PATH; output is committed, so CI does not need it)
+// Usage: pnpm audio [FILE.wav ...]   (all WAVs by default; needs ffmpeg on PATH; output is
+// committed, so CI does not need it)
 import { spawnSync } from "node:child_process";
 import { mkdirSync, readdirSync } from "node:fs";
 import { join } from "node:path";
@@ -15,7 +16,11 @@ const targets = [
   { ext: "m4a", args: ["-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart"] },
 ];
 
-for (const file of readdirSync(SRC).filter((f) => /\.wav$/i.test(f))) {
+const only = process.argv.slice(2);
+const files = readdirSync(SRC).filter((f) => /\.wav$/i.test(f) && (only.length === 0 || only.includes(f)));
+if (only.length && files.length !== only.length) throw new Error(`Not found in ${SRC}: ${only.join(", ")}`);
+
+for (const file of files) {
   for (const { ext, args } of targets) {
     const out = join(OUT, `${slug(file)}.${ext}`);
     const run = spawnSync("ffmpeg", ["-y", "-loglevel", "error", "-i", join(SRC, file), "-ac", "1", ...args, out], {

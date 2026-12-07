@@ -83,7 +83,9 @@ function animate(el: HTMLElement) {
 export function mount() {
   const running = new Set<() => void>();
   const targets = [...document.querySelectorAll<HTMLElement>("[data-countup]")].filter((el) => !alreadyVisible(el));
-  const stopObserving = onceInView(targets, (el) => running.add(animate(el)), "0px 0px -20% 0px");
+  // Start on the first visible pixel: waiting longer would show the final value
+  // first and then restart the count, a change after the stat has appeared.
+  const stopObserving = onceInView(targets, (el) => running.add(animate(el)), "0px");
   return () => {
     stopObserving();
     for (const stop of running) stop();

@@ -1,10 +1,15 @@
-// Build-time scope trace generator (DESIGN.md §7).
+// Build-time scope trace generator (DESIGN.md §7, §9.3).
 // Usage: pnpm trace   (reads public/audio/vp/*.wav, writes src/data/trace.json)
-// Sample-agnostic: change SOURCES to point the hero at any other WAV.
+//
+// - `phrase`: the hero's one CH1 trace, a ~1-beat excerpt of PHRASE.wav (run
+//   `pnpm phrase` first). Its ends are tapered to zero, so two copies side by
+//   side loop seamlessly for the idle drift.
+// - `traces`: single-sample traces, used by the generated OG images.
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { decodeWav, labelFromFile, makeTrace } from "./lib/trace-core";
+import { LOOP_BPM } from "../src/lib/loop-pattern";
+import { decodeWav, labelFromFile, makeExcerpt, makeTrace } from "./lib/trace-core";
 
 const SAMPLE_DIR = join(process.cwd(), "public/audio/vp");
 const OUT = join(process.cwd(), "src/data/trace.json");
@@ -14,13 +19,19 @@ const SOURCES = [
   { channel: "ch2", file: "K SNARE.wav" },
 ] as const;
 
-const traces = SOURCES.map(({ channel, file }) => {
-  const wav = decodeWav(readFileSync(join(SAMPLE_DIR, file)));
-  return { channel, file, label: labelFromFile(file), ...makeTrace(wav) };
-});
+// Beat 3 of bar 1 (kick, then two hi-hats), starting just before the kick so
+// the taper never eats its attack.
+const BEAT_MS = 60_000 / LOOP_BPM;
+export const PHRASE_WINDOW = { file: "PHRASE.wav", startMs: 2 * BEAT_MS - 60, windowMs: BEAT_MS } as const;
 
-writeFileSync(OUT, JSON.stringify({ traces }, null, 2) + "\n");
+const read = (file: string) => decodeWav(readFileSync(join(SAMPLE_DIR, file)));
+
+const phrase = { file: PHRASE_WINDOW.file, ...makeExcerpt(read(PHRASE_WINDOW.file), PHRASE_WINDOW) };
+const traces = SOURCES.map(({ channel, file }) => ({ channel, file, label: labelFromFile(file), ...makeTrace(read(file)) }));
+
+writeFileSync(OUT, JSON.stringify({ phrase, traces }, null, 2) + "\n");
+const peak = (points: number[]) => points.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
+console.log(`phrase: ${phrase.points.length} points, ${phrase.startMs}–${phrase.startMs + phrase.windowMs} ms, peak ${peak(phrase.points)}, ends ${phrase.points[0]} / ${phrase.points.at(-1)}`);
 for (const t of traces) {
-  const peak = t.points.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
-  console.log(`${t.channel} ${t.label}: ${t.points.length} points, ${t.sampleRate / 1000} kHz, ${t.windowMs} ms, peak ${peak}`);
+  console.log(`${t.channel} ${t.label}: ${t.points.length} points, ${t.sampleRate / 1000} kHz, ${t.windowMs} ms, peak ${peak(t.points)}`);
 }

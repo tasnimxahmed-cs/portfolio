@@ -1,32 +1,31 @@
-// Live oscilloscope canvas (DESIGN.md §9.2). Dynamically imported on the first
-// pad press or Play Beat, and never under Calm or reduced motion.
+// Live oscilloscope canvas (DESIGN.md §9.3). Dynamically imported on the first
+// "Hear My Beatbox" press, and never under Calm or reduced motion.
 //
-// While audio plays (plus a 400 ms tail) each analyser's time-domain data is
-// drawn every frame. Phosphor persistence: instead of clearing, each frame
+// While audio plays (plus a 400 ms tail) the analyser's time-domain data is
+// drawn every frame as one CH1 trace. Phosphor persistence: instead of clearing, each frame
 // fades the previous one by 18% (destination-out, so the SVG graticule below
-// stays visible) and traces leave a short afterglow. Two passes per trace: an
-// 8px glow at 25% alpha, then a 2px core. `data-live` on the scope root
-// cross-fades the static SVG traces out and back in over 300 ms (CSS).
+// stays visible) and the trace leaves a short afterglow. Two passes: an 8px
+// glow at 25% alpha, then a 2px core. `data-live` on the scope root
+// cross-fades the static SVG trace out and back in over 300 ms (CSS).
 
 type Audio = typeof import("@/lib/audio");
 
 const TAIL_S = 0.4;
 const FADE = "rgba(0,0,0,0.18)";
 const MAX_DPR = 2;
-// Vertical scale per channel, as a fraction of the height (matches the static traces).
-const SCALE = { ch1: 0.42, ch2: 0.3 } as const;
+// Vertical scale, as a fraction of the height (matches the static trace).
+const SCALE = 0.34;
 
 export function mountScopeCanvas(canvas: HTMLCanvasElement, root: HTMLElement, audio: Audio): () => void {
   const ctx = canvas.getContext("2d");
   if (!ctx) return () => {};
 
-  const analysers = audio.analysers();
-  const data = new Float32Array(analysers.ch1.fftSize);
+  const analyser = audio.analyser();
+  const data = new Float32Array(analyser.fftSize);
   const style = getComputedStyle(root);
   const color = {
     ch1Core: style.getPropertyValue("--color-ch1-glow").trim() || "#b9fbe2",
     ch1Glow: style.getPropertyValue("--color-ch1").trim() || "#6ef5c2",
-    ch2: style.getPropertyValue("--color-ch2").trim() || "#f5b94a",
   };
 
   let width = 0;
@@ -46,10 +45,10 @@ export function mountScopeCanvas(canvas: HTMLCanvasElement, root: HTMLElement, a
   const resizeObserver = new ResizeObserver(resize);
   resizeObserver.observe(canvas);
 
-  function trace(analyser: AnalyserNode, scale: number, glow: string, core: string) {
+  function trace() {
     analyser.getFloatTimeDomainData(data);
     const mid = height / 2;
-    const amp = height * scale;
+    const amp = height * SCALE;
     const step = Math.max(1, Math.floor(data.length / width) * 2);
     ctx!.beginPath();
     for (let i = 0; i < data.length; i += step) {
@@ -60,11 +59,11 @@ export function mountScopeCanvas(canvas: HTMLCanvasElement, root: HTMLElement, a
     }
     ctx!.globalAlpha = 0.25;
     ctx!.lineWidth = 8 * dpr;
-    ctx!.strokeStyle = glow;
+    ctx!.strokeStyle = color.ch1Glow;
     ctx!.stroke();
     ctx!.globalAlpha = 1;
     ctx!.lineWidth = 2 * dpr;
-    ctx!.strokeStyle = core;
+    ctx!.strokeStyle = color.ch1Core;
     ctx!.stroke();
   }
 
@@ -85,8 +84,7 @@ export function mountScopeCanvas(canvas: HTMLCanvasElement, root: HTMLElement, a
     ctx!.fillRect(0, 0, width, height);
     ctx!.globalCompositeOperation = "source-over";
     ctx!.lineJoin = "round";
-    trace(analysers.ch2, SCALE.ch2, color.ch2, color.ch2);
-    trace(analysers.ch1, SCALE.ch1, color.ch1Glow, color.ch1Core);
+    trace();
     raf = requestAnimationFrame(frame);
   }
 

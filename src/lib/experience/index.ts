@@ -14,12 +14,9 @@ export function mountExperience({ calm }: { calm: boolean }): Teardown {
       if (!dead) cleanups.push(m.mount({ calm }));
     });
 
-
   if (!calm) {
     if (has("[data-rule]")) load(import("./rules"));
     if (has("[data-countup]")) load(import("./countup"));
-    const fine = matchMedia("(hover: hover) and (pointer: fine)").matches;
-    if (has("#top .scope-root") && fine) load(import("./parallax"));
   }
 
   return () => {

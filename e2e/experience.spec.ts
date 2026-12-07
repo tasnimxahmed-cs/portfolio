@@ -103,6 +103,45 @@ test.describe("full motion, desktop", () => {
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
   });
 
+  test("boots the scope in under a second, then drifts and flattens on the way out", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.locator("html")).toHaveAttribute("data-boot", "");
+    const boot = await page.evaluate(() =>
+      document.getAnimations().flatMap((a) => {
+        if (!(a instanceof CSSAnimation) || !a.animationName.startsWith("boot-")) return [];
+        const t = a.effect!.getTiming();
+        return [Number(t.delay) + Number(t.duration)];
+      }),
+    );
+    expect(boot.length).toBeGreaterThan(0);
+    expect(Math.max(...boot.filter((end) => end > 0))).toBeLessThanOrEqual(1000);
+
+    const drift = page.locator(".scope-static .scope-drift");
+    await expect(drift).toHaveCSS("animation-name", "scope-drift, scope-flatline");
+    expect(await drift.evaluate((el) => getComputedStyle(el).scale)).toMatch(/^(none|1)$/);
+    const band = (await page.locator("#top .scope-root").boundingBox())!;
+    await page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), band.y + band.height - 2);
+    await expect.poll(() => drift.evaluate((el) => getComputedStyle(el).scale)).toMatch(/^1 0\.0[89]/);
+  });
+
+  test("a stat entering at the bottom edge only ever counts up", async ({ page }) => {
+    await page.goto("/");
+    await settled(page);
+    const stat = page.locator("[data-countup]").first();
+    // Park the stat in the bottom 10% of the viewport.
+    await stat.evaluate((el) => {
+      const top = el.getBoundingClientRect().top + window.scrollY;
+      window.scrollTo({ top: top - window.innerHeight * 0.92, behavior: "instant" });
+    });
+    const seen: number[] = [];
+    for (let i = 0; i < 14; i++) {
+      seen.push(Number((await stat.innerText()).replace(/\D/g, "")));
+      await page.waitForTimeout(80);
+    }
+    expect(seen.at(-1)).toBe(235);
+    for (let i = 1; i < seen.length; i++) expect(seen[i], seen.join(" ")).toBeGreaterThanOrEqual(seen[i - 1]);
+  });
+
   test("counts stats up to their real text", async ({ page }) => {
     await page.goto("/");
     await settled(page);

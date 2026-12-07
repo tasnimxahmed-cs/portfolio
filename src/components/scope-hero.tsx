@@ -3,47 +3,88 @@ import { ScopeLive } from "@/components/scope-live";
 import { buttonVariants } from "@/components/ui/button";
 import trace from "@/data/trace.json";
 
-const W = 1200;
+// DESIGN.md §9.3. The scope draws one CH1 trace: about one beat of Tas's
+// 2-bar beatbox phrase (src/data/trace.json, from `pnpm phrase && pnpm trace`).
+//
+// Layers, back to front, all absolutely filling the band:
+// - grid: graticule, center line and boot line (taller than the band, so the
+//   scroll-linked drift never shows an edge)
+// - trace: a 2×-wide SVG holding four copies of the excerpt; sliding it one
+//   copy left every 4 s is a seamless "breathing" drift. HTML wrappers carry
+//   every animation (drift, boot draw, exit collapse), so they stay on the
+//   compositor and the blurred path is painted once.
+// - probe: the same path in the glow color, clipped to ±40px around the pointer.
+// - canvas: the live analyser waveform while the phrase plays (scope-live.tsx).
+
+const W = 1200; // viewBox width of the band
 const H = 260;
 const MID = H / 2;
-const AMPLITUDE = { ch1: 100, ch2: 56 } as const;
+const AMPLITUDE = 80;
+const COPIES = 4; // over 2W, so one copy is half the band
+const PERIOD = (2 * W) / COPIES;
 
-function toPath(points: number[], amplitude: number) {
-  const step = W / points.length;
-  return points
-    .map((v, i) => `${i ? "L" : "M"}${Math.round(i * step)} ${Math.round(MID - v * amplitude)}`)
-    .join("");
+const { phrase } = trace;
+
+function tiledPath(points: number[]) {
+  const step = PERIOD / (points.length - 1);
+  const parts: string[] = [];
+  for (let copy = 0; copy < COPIES; copy++) {
+    points.forEach((v, i) => {
+      // Each copy's first point repeats the previous copy's last (both are 0), so skip it.
+      if (copy > 0 && i === 0) return;
+      const x = Math.round((copy * PERIOD + i * step) * 10) / 10;
+      parts.push(`${parts.length ? "L" : "M"}${x} ${Math.round(MID - v * AMPLITUDE)}`);
+    });
+  }
+  return parts.join("");
 }
 
-const ch1 = trace.traces.find((t) => t.channel === "ch1")!;
-const ch2 = trace.traces.find((t) => t.channel === "ch2")!;
+const linePath = tiledPath(phrase.points);
+
+function TraceLayer({ probe = false }: { probe?: boolean }) {
+  return (
+    <div className="scope-drift">
+      <svg viewBox={`0 0 ${2 * W} ${H}`} preserveAspectRatio="none" className="block size-full overflow-visible">
+        {probe ? (
+          <>
+            <use href="#scope-line" stroke="var(--color-ch1-glow)" strokeWidth="10" opacity="0.45" filter="url(#scope-glow)" />
+            <use href="#scope-line" stroke="var(--color-ch1-glow)" strokeWidth="2.5" />
+          </>
+        ) : (
+          <>
+            <defs>
+              <filter id="scope-glow" x="-5%" y="-30%" width="110%" height="160%">
+                <feGaussianBlur stdDeviation="6" />
+              </filter>
+              <path id="scope-line" d={linePath} fill="none" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
+            </defs>
+            <use href="#scope-line" stroke="var(--color-ch1)" strokeWidth="8" opacity="0.35" filter="url(#scope-glow)" />
+            <use href="#scope-line" stroke="var(--color-ch1)" strokeWidth="2" />
+          </>
+        )}
+      </svg>
+    </div>
+  );
+}
 
 export function ScopeHero() {
-  const ch1Path = toPath(ch1.points, AMPLITUDE.ch1);
-  const ch2Path = toPath(ch2.points, AMPLITUDE.ch2);
-
   return (
     <section id="top" aria-labelledby="hero-name">
-      <ScopeLive ch1Points={ch1.points} windowMs={ch1.windowMs}>
+      <ScopeLive points={phrase.points} windowMs={phrase.windowMs} copiesInView={COPIES / 2}>
         <svg
-          viewBox={`0 0 ${W} ${H}`}
+          aria-hidden="true"
+          viewBox={`0 0 ${W} ${H * 1.3}`}
           preserveAspectRatio="none"
-          className="block h-[clamp(220px,30vw,380px)] w-full"
-          role="img"
-          aria-label={`Oscilloscope trace of Tasnim's own ${ch1.label.toLowerCase()} and ${ch2.label.toLowerCase()} beatbox samples`}
+          className="scope-grid absolute inset-x-0 top-0 block h-[130%] w-full"
         >
           <defs>
             <pattern id="scope-grid" width="60" height="26" patternUnits="userSpaceOnUse">
               <path d="M60 0H0V26" fill="none" stroke="var(--color-grid)" strokeWidth="1" />
             </pattern>
-            <filter id="scope-glow" x="-5%" y="-30%" width="110%" height="160%">
-              <feGaussianBlur stdDeviation="6" />
-            </filter>
           </defs>
-          {/* Taller than the box so parallax (DESIGN.md §9.2) never shows an edge. */}
-          <rect className="scope-grid" y={-H} width={W} height={H * 3} fill="url(#scope-grid)" />
-          <line x1="0" y1={MID} x2={W} y2={MID} stroke="var(--color-scope-axis)" />
-          {/* Boot sequence only (first home visit per session): a bright line grows from the center. */}
+          <rect className="scope-graticule" width={W} height={H * 1.3} fill="url(#scope-grid)" />
+          <line x1="0" y1={MID} x2={W} y2={MID} stroke="var(--color-scope-axis)" vectorEffect="non-scaling-stroke" />
+          {/* Boot only (first home visit per session): a bright line grows from the center. */}
           <line
             className="scope-boot-line"
             x1="0"
@@ -54,41 +95,22 @@ export function ScopeHero() {
             strokeWidth="1.5"
             vectorEffect="non-scaling-stroke"
           />
-          <g className="scope-static scope-traces">
-            <path
-              className="scope-ch2"
-              d={ch2Path}
-              fill="none"
-              stroke="var(--color-ch2)"
-              strokeWidth="1.25"
-              opacity="0.6"
-              vectorEffect="non-scaling-stroke"
-            />
-            <g id="scope-ch1" className="scope-ch1">
-              <path
-                d={ch1Path}
-                fill="none"
-                stroke="var(--color-ch1)"
-                strokeWidth="8"
-                opacity="0.35"
-                filter="url(#scope-glow)"
-                vectorEffect="non-scaling-stroke"
-              />
-              <path
-                d={ch1Path}
-                fill="none"
-                stroke="var(--color-ch1-glow)"
-                strokeWidth="2"
-                vectorEffect="non-scaling-stroke"
-              />
-            </g>
-          </g>
         </svg>
+        <div
+          className="scope-trace scope-static absolute inset-0 overflow-hidden"
+          role="img"
+          aria-label="Oscilloscope trace of one beat from a beatbox phrase made from Tasnim's own samples"
+        >
+          <TraceLayer />
+        </div>
+        <div aria-hidden="true" className="scope-trace scope-probe-trace absolute inset-0 overflow-hidden">
+          <TraceLayer probe />
+        </div>
         <div className="wrap label pointer-events-none absolute inset-x-0 top-4 flex justify-between gap-3 text-muted">
           <span>
-            <span className="text-ch1">● CH1</span> {ch1.label} · My Voice
+            <span className="text-ch1">●</span> Signal · My Voice
           </span>
-          <span>{ch1.sampleRate / 1000} kHz · Live Scope</span>
+          <span>{phrase.sampleRate / 1000} kHz</span>
         </div>
       </ScopeLive>
 

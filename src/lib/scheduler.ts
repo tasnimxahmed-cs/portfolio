@@ -51,6 +51,7 @@ export function stopLoop() {
 /** Starts a looping pattern under `id`. Resolves once samples are decoded and playback is scheduled. */
 export async function startLoop(id: string, audio: Audio, { rows, bpm, onStep }: LoopOptions): Promise<void> {
   stopLoop();
+  audio.stopPhrase();
   setSoundOn(true);
   await Promise.all(rows.map((row) => audio.load(row.sample)));
 

@@ -139,6 +139,35 @@ export function makeTrace(wav: DecodedWav, { windowMs = 140, points = 300 }: Tra
   return { sampleRate: wav.sampleRate, windowMs, points: values };
 }
 
+export interface ExcerptOptions {
+  startMs: number;
+  windowMs: number;
+  points?: number;
+  /** Fraction of the window, at each end, faded to zero so the excerpt loops seamlessly. */
+  taper?: number;
+}
+
+/**
+ * A fixed window of a longer recording (the hero phrase, DESIGN.md §9.3):
+ * downsampled, with raised-cosine tapers so both ends meet at zero, then
+ * normalized to ±1.
+ */
+export function makeExcerpt(wav: DecodedWav, { startMs, windowMs, points = 300, taper = 0.1 }: ExcerptOptions) {
+  const start = Math.round((startMs / 1000) * wav.sampleRate);
+  const length = Math.round((windowMs / 1000) * wav.sampleRate);
+  const window = new Float32Array(length);
+  window.set(wav.samples.subarray(start, start + length));
+  const values = lttb(window, points);
+  const edge = Math.max(1, Math.round(values.length * taper));
+  for (let i = 0; i < edge; i++) {
+    const gain = 0.5 - 0.5 * Math.cos((Math.PI * i) / edge);
+    values[i] *= gain;
+    values[values.length - 1 - i] *= gain;
+  }
+  const out = normalize(values).map((v) => Math.round(v * 1000) / 1000 || 0);
+  return { sampleRate: wav.sampleRate, startMs, windowMs, points: out };
+}
+
 /** "K SNARE.wav" -> "K Snare" */
 export function labelFromFile(file: string): string {
   return file

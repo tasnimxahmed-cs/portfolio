@@ -15,7 +15,7 @@ function ProjectRow({ project, index }: { project: Project; index: number }) {
   const lead = index === 0;
   return (
     <article
-      className="project-row group relative isolate flex flex-wrap gap-x-10 gap-y-6 border-t py-10"
+      className={cn("project-row group relative isolate flex flex-wrap gap-x-10 gap-y-6 border-t py-10", index === 0 && "handoff-rule")}
       aria-labelledby={`project-${project.slug}`}
     >
       {/* Faint waveform signature that sweeps in behind the row on hover/focus (DESIGN.md §9.5). */}

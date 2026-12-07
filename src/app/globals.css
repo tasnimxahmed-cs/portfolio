@@ -296,7 +296,54 @@
   }
 }
 
-/* DESIGN.md §9.2: the live canvas cross-fades with the static traces over 300 ms. */
+/*
+ * DESIGN.md §9 Experience Layer. Everything here is either gated on
+ * html[data-motion="full"] (set before paint) or harmless when still; JS
+ * effects live in src/lib/experience/ and never load under Calm.
+ */
+
+/*
+ * DESIGN.md §9.3 Hero scope. The trace layer is twice the band's width and
+ * holds four copies of the excerpt; sliding it one copy (25%) every 4 s is a
+ * seamless drift. HTML wrappers carry the motion, so it stays on the compositor.
+ */
+.scope-drift {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: 200%;
+}
+html[data-motion="full"] .scope-drift {
+  animation: scope-drift 4s linear infinite;
+}
+@keyframes scope-drift {
+  to {
+    transform: translateX(-25%);
+  }
+}
+
+/* Probe: fine pointers only. The bright copy shows only within ±40px of the pointer. */
+.scope-probe,
+.scope-probe-trace {
+  opacity: 0;
+}
+.scope-probe-trace {
+  clip-path: inset(0 calc(100% - var(--probe-x, 0px) - 40px) 0 calc(var(--probe-x, 0px) - 40px));
+}
+.scope-root[data-probe]:not([data-live]) :is(.scope-probe, .scope-probe-trace) {
+  opacity: 1;
+}
+@media (hover: hover) and (pointer: fine) {
+  /* The only custom cursor on the site: the scope is a measuring tool. */
+  .scope-root {
+    cursor: crosshair;
+  }
+  .scope-root :is(button, a) {
+    cursor: pointer;
+  }
+}
+
+/* The live canvas cross-fades with the static trace over 300 ms. */
 .scope-static,
 .scope-live-canvas {
   transition: opacity 300ms var(--ease-out);
@@ -312,14 +359,74 @@
 }
 
 /*
- * DESIGN.md §9 Experience Layer. Everything here is either gated on
- * html[data-motion="full"] (set before paint) or harmless when still; JS
- * effects live in src/lib/experience/ and never load under Calm.
+ * Exit (scroll-linked, no JS): as the band scrolls out, the trace flattens to
+ * a bright line and dims to 35%, and the graticule drifts up at 0.15× scroll
+ * (15% of the band's height over the exit range; the grid is 130% tall).
+ * Browsers without scroll timelines, Calm and reduced motion keep it still.
  */
+@supports (animation-timeline: view()) {
+  html[data-motion="full"] .scope-root {
+    view-timeline: --scope block;
+  }
+  html[data-motion="full"] .scope-drift {
+    animation:
+      scope-drift 4s linear infinite,
+      scope-flatline linear both;
+    animation-timeline: auto, --scope;
+    animation-range: normal, exit 0% exit 100%;
+  }
+  html[data-motion="full"] .scope-grid {
+    animation: scope-grid-drift linear both;
+    animation-timeline: --scope;
+    animation-range: exit 0% exit 100%;
+  }
+}
+@keyframes scope-flatline {
+  to {
+    scale: 1 0.08;
+    opacity: 0.35;
+  }
+}
+@keyframes scope-grid-drift {
+  to {
+    translate: 0 -11.5%;
+    opacity: 0.35;
+  }
+}
 
-/* §9.2 Boot: first home visit per session only (html[data-boot], see motion-script.ts).
-   Line grows 280 ms → graticule fades 200 ms → CH1 draws 900 ms → CH2 150 ms later. ≤ 1.4 s.
-   The traces' x only ever increases, so a left-to-right clip reads as the stroke drawing. */
+/* Handoff: Selected Work's first rule draws left to right as it enters, in CH1
+   settling to the border color, picking up the line the hero flattened into. */
+@supports (animation-timeline: view()) {
+  html[data-motion="full"] .handoff-rule {
+    border-top-color: transparent;
+    view-timeline: --handoff block;
+  }
+  html[data-motion="full"] .handoff-rule::before {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    top: -1px;
+    height: 1px;
+    background: var(--color-border);
+    transform-origin: left;
+    animation: handoff-rule linear both;
+    animation-timeline: --handoff;
+    animation-range: entry 0% entry 80%;
+  }
+}
+@keyframes handoff-rule {
+  from {
+    transform: scaleX(0);
+    background: var(--color-ch1);
+  }
+  60% {
+    background: var(--color-ch1);
+  }
+}
+
+/* §9.3 Boot: first home visit per session only (html[data-boot], see motion-script.ts).
+   The center line grows from the middle (280 ms), then the trace draws left to
+   right (600 ms): under 1 s. The H1, tagline, chips and buttons never animate. */
 .scope-boot-line {
   opacity: 0;
   transform-box: fill-box;
@@ -330,14 +437,11 @@ html[data-boot] .scope-boot-line {
     boot-line-grow 280ms var(--ease-out) both,
     boot-fade-out 300ms ease-out 380ms forwards;
 }
-html[data-boot] .scope-grid {
+html[data-boot] .scope-graticule {
   animation: boot-fade-in 200ms ease-out 180ms both;
 }
-html[data-boot] .scope-ch1 {
-  animation: boot-draw 900ms var(--ease-out) 330ms both;
-}
-html[data-boot] .scope-ch2 {
-  animation: boot-draw 900ms var(--ease-out) 480ms both;
+html[data-boot] .scope-static {
+  animation: boot-draw 600ms var(--ease-out) 280ms both;
 }
 @keyframes boot-line-grow {
   from {

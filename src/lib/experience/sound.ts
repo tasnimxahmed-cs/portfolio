@@ -1,4 +1,4 @@
-import { analysers, isBusy, onPlay } from "@/lib/audio";
+import { analyser, isBusy, onPlay } from "@/lib/audio";
 
 import { loop } from "./shared";
 
@@ -39,20 +39,18 @@ function mountPulse() {
   const start = () => {
     if (stopLoop) return;
     root.dataset.pulsing = "";
-    const nodes = analysers();
-    freq ??= new Uint8Array(nodes.ch2.frequencyBinCount);
+    const node = analyser();
+    freq ??= new Uint8Array(node.frequencyBinCount);
     stopLoop = loop(() => {
       let sum = 0;
-      for (const analyser of [nodes.ch1, nodes.ch2]) {
-        analyser.getFloatTimeDomainData(time);
-        for (let i = 0; i < time.length; i++) sum += time[i] * time[i];
-      }
-      const rms = Math.sqrt(sum / (time.length * 2));
+      node.getFloatTimeDomainData(time);
+      for (let i = 0; i < time.length; i++) sum += time[i] * time[i];
+      const rms = Math.sqrt(sum / time.length);
       level += (Math.min(1, rms * 4) - level) * 0.35;
       setPulse(level.toFixed(3));
 
       if (spectrumVisible && bars.length && freq) {
-        nodes.ch2.getByteFrequencyData(freq);
+        node.getByteFrequencyData(freq);
         const step = Math.floor(freq.length / 2 / bars.length) || 1;
         bars.forEach((bar, i) => {
           const v = freq![i * step] / 255;

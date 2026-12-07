@@ -10,6 +10,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "trace": "tsx scripts/make-trace.ts",
     "audio": "tsx scripts/encode-audio.ts",
+    "phrase": "tsx scripts/render-phrase.ts",
     "shoot": "tsx scripts/shoot.ts",
     "test": "vitest run",
     "test:e2e": "playwright test",
