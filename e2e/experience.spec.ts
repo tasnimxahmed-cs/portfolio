@@ -104,6 +104,9 @@ test.describe("full motion, desktop", () => {
   });
 
   test("boots the scope in under a second, then drifts and flattens on the way out", async ({ page }) => {
+    // Hold the timer that clears data-boot after 1200 ms, so a slow runner
+    // still reads the boot animations. CSS animations keep real time.
+    await page.clock.install();
     await page.goto("/");
     await expect(page.locator("html")).toHaveAttribute("data-boot", "");
     const boot = await page.evaluate(() =>

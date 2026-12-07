@@ -36,7 +36,9 @@ function Card({ a }: { a: Arrangement }) {
         ))}
       </div>
       <div className="flex min-w-0 flex-[1_1_280px] flex-col gap-2.5">
-        <p className="label text-ch2">● {a.status}</p>
+        <p className="label text-ch2">
+          <span aria-hidden="true">●</span> {a.status}
+        </p>
         <h2 id={`${a.slug}-title`} className="font-display text-[28px] leading-tight font-semibold tracking-[-0.02em]">
           {/* inline-block: a named element must be one box, or the transition is skipped. */}
           <SharedTitle name={arrangementTitleName(a.slug)}>

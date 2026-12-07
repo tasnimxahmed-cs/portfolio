@@ -55,7 +55,8 @@ export function ExperienceLoader() {
       cancelled = true;
       teardown?.();
     };
-  }, [sound, calm]);
+    // Again on each navigation: the scope and spectrum it drives are per page.
+  }, [sound, calm, pathname]);
 
   return null;
 }

@@ -12,6 +12,7 @@
     "audio": "tsx scripts/encode-audio.ts",
     "phrase": "tsx scripts/render-phrase.ts",
     "shoot": "tsx scripts/shoot.ts",
+    "record": "tsx scripts/record.ts",
     "test": "vitest run",
     "test:e2e": "playwright test",
     "lhci": "lhci autorun",

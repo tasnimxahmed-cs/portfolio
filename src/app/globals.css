@@ -11,6 +11,16 @@
   }
 }
 
+/* DESIGN.md §9.8: hover styles apply only to fine pointers (touch fires false
+   hovers on tap). Overrides Tailwind's built-in hover variant. */
+@custom-variant hover {
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      @slot;
+    }
+  }
+}
+
 /*
  * Design tokens: DESIGN.md is the source of truth. Dark is the default;
  * light follows prefers-color-scheme. Add new tokens to DESIGN.md first.
@@ -212,12 +222,12 @@
     text-underline-offset: 3px;
     transition: color 150ms var(--ease-out);
   }
-  @media (hover: hover) {
+  @media (hover: hover) and (pointer: fine) {
     a:hover {
       @apply text-ch1-glow;
     }
   }
-  @media (hover: hover) and (prefers-color-scheme: light) {
+  @media (hover: hover) and (pointer: fine) and (prefers-color-scheme: light) {
     a:hover {
       text-decoration: underline;
       text-underline-offset: 3px;
@@ -496,7 +506,7 @@ html[data-boot] .scope-static {
 }
 /* React <Activity> keeps visited routes in the DOM with an inline display:none;
    only the visible <main> sets the channel. */
-:root:has(main[data-channel="ch2"]:not([style*="display: none"])),
+:root:has(> body > main[data-channel="ch2"]:not([style*="display: none"])),
 #switch ~ * {
   --glow: var(--color-ch2);
 }
@@ -545,15 +555,17 @@ html[data-boot] .scope-static {
   overflow: hidden;
   padding-block: 72px;
 }
-@media (min-width: 768px) {
-  .channel-band {
-    height: 140vh;
-  }
-  .channel-band-inner {
-    position: sticky;
-    top: 0;
-    height: 100vh;
-    min-height: 0;
+/* Pinned only where the scroll timeline plays it; Calm gets a normal section. */
+@supports (animation-timeline: view()) {
+  @media (min-width: 768px) {
+    html[data-motion="full"] .channel-band {
+      height: 140vh;
+    }
+    html[data-motion="full"] .channel-band-inner {
+      position: sticky;
+      top: 0;
+      min-height: 100vh;
+    }
   }
 }
 .channel-band-label {
@@ -825,7 +837,14 @@ html[data-pulsing] .sound-pill[aria-pressed="true"] {
   position: absolute;
   inset: 0;
   z-index: 0;
-  border-radius: inherit;
+  border-radius: var(--radius-card);
+}
+/* A filter or scale on the link would make it the overlay's containing block,
+   shrinking the hit area to the link as soon as the card is hovered or pressed.
+   Stretched buttons keep their ring (a box-shadow) and the card takes the press. */
+.hover-card .stretched {
+  filter: none !important;
+  scale: none !important;
 }
 .hover-card .above {
   position: relative;
@@ -877,7 +896,7 @@ html[data-motion="full"] .wave-track {
 .project-sig {
   opacity: 0.14;
   clip-path: inset(0 100% 0 0);
-  transition: clip-path 600ms var(--ease-out);
+  transition: clip-path 250ms var(--ease-out);
 }
 html[data-motion="calm"] .project-sig {
   display: none;
@@ -937,6 +956,21 @@ html[data-motion="full"] .hover-card:has(.stretched:focus-visible) {
   }
   html[data-motion="full"] .hover-card:active {
     scale: 0.985;
+  }
+}
+/* The first row's top rule is the handoff line; it takes the hover color too. */
+.handoff-rule:has(.stretched:focus-visible)::before {
+  background: color-mix(in oklab, var(--card-ch) 55%, transparent);
+}
+@media (hover: hover) and (pointer: fine) {
+  .handoff-rule:hover::before {
+    background: color-mix(in oklab, var(--card-ch) 55%, transparent);
+  }
+}
+/* Touch: no hover, so a tap shows the border color as its :active state (§9.9). */
+@media (hover: none) {
+  .hover-card:active {
+    border-color: color-mix(in oklab, var(--card-ch) 55%, transparent);
   }
 }
 /* Rows have no box, so no shadow. */
@@ -1039,8 +1073,11 @@ html[data-motion="full"] .logo-link:focus-visible .logo-wave {
   align-items: flex-end;
   gap: 2px;
 }
+.sound-meters,
 .sound-meters > i {
   --pulse: inherit;
+}
+.sound-meters > i {
   width: 2px;
   height: 100%;
   border-radius: 1px;
@@ -1101,6 +1138,14 @@ img[data-fade="pending"] {
     opacity 150ms var(--ease-out),
     scale 150ms var(--ease-out);
 }
+/* Bridges the gap to the readout, so the pointer can move onto the tooltip. */
+.moon-tip::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 100%;
+  height: 10px;
+}
 .moon:focus-visible .moon-tip {
   opacity: 1;
   scale: 1;
@@ -1109,6 +1154,7 @@ img[data-fade="pending"] {
   .moon:hover .moon-tip {
     opacity: 1;
     scale: 1;
+    pointer-events: auto;
     transition-delay: 200ms;
   }
 }
@@ -1143,6 +1189,11 @@ html[data-motion="calm"] .moon-tip {
 
 
 /* §9.5 Links: on hover the underline becomes a small sine wave. */
+html[data-motion="full"] a:not([class*="no-underline"]):focus-visible {
+  text-decoration-style: wavy;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
 @media (hover: hover) and (pointer: fine) {
   html[data-motion="full"] a:not([class*="no-underline"]):hover {
     text-decoration-style: wavy;
@@ -1240,10 +1291,11 @@ html[data-motion="calm"]::view-transition-old(*),
 html[data-motion="calm"]::view-transition-new(*) {
   animation: none !important;
 }
+/* Reduced motion with no explicit choice; an explicit "Motion: Full" wins. */
 @media (prefers-reduced-motion: reduce) {
-  ::view-transition-group(*),
-  ::view-transition-old(*),
-  ::view-transition-new(*) {
+  :root:not([data-motion])::view-transition-group(*),
+  :root:not([data-motion])::view-transition-old(*),
+  :root:not([data-motion])::view-transition-new(*) {
     animation: none !important;
   }
 }

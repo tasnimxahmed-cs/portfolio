@@ -49,7 +49,9 @@ function Card({ project, index }: { project: Project; index: number }) {
         >
           {String(index + 1).padStart(2, "0")}
         </span>
-        <p className={cn("label absolute top-4 right-5", amber ? "text-ch2" : "text-ch1")}>● {work.status}</p>
+        <p className={cn("label absolute top-4 right-5", amber ? "text-ch2" : "text-ch1")}>
+          <span aria-hidden="true">●</span> {work.status}
+        </p>
       </div>
       <div className="flex flex-1 flex-col gap-3.5 px-7 pt-6 pb-7 max-[399px]:px-5">
         <SharedTitle name={projectTitleName(project.slug)}>

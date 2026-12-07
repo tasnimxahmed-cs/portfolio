@@ -46,9 +46,10 @@ function setFilter(filter: Filter) {
 
 // The active background is a separate pill that slides between options (FilterPill).
 const segmentClass = cn(
-  "press relative isolate inline-flex min-h-11 items-center rounded-full border border-border-strong px-[18px] text-small font-semibold text-text",
-  "transition-[color,border-color,scale] duration-150 ease-out hover:border-text focus-visible:border-text",
-  "aria-pressed:border-ch1 aria-pressed:text-on-ch1",
+  "relative isolate inline-flex min-h-11 items-center rounded-full border border-border-strong px-[18px] text-small font-semibold text-text",
+  "transition-[color,border-color,scale] duration-150 ease-out hover:border-text focus-visible:border-text active:scale-[0.97] active:duration-100",
+  // The label darkens as the sliding pill arrives under it, not before.
+  "aria-pressed:border-ch1 aria-pressed:text-on-ch1 aria-pressed:delay-100",
 );
 
 /**

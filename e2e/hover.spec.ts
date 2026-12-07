@@ -86,15 +86,26 @@ test.describe("filters, nav and footer", () => {
     await page.waitForLoadState("networkidle");
     const target = live(page).getByRole("button", { name: "Audio and C++" });
     const end = (await target.boundingBox())!;
+    // Record the pill's x every frame inside the page, so a slow round trip
+    // from the test runner can't miss the start of the slide.
+    await page.evaluate(() => {
+      const xs: number[] = [];
+      (window as unknown as { pillXs: number[] }).pillXs = xs;
+      const tick = () => {
+        const pill = document.querySelector('main:not([style*="display: none"]) button[aria-pressed="true"] span[aria-hidden]');
+        if (pill) xs.push(pill.getBoundingClientRect().x);
+        if (xs.length < 30) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
     await target.click();
     const pill = target.locator("span[aria-hidden]");
-    const xs: number[] = [];
-    for (let i = 0; i < 6; i++) {
-      xs.push((await pill.boundingBox())!.x);
-      await page.waitForTimeout(40);
-    }
     // It starts left of its new home (where "All" was) and travels right.
-    expect(xs[0]).toBeLessThan(end.x - 20);
+    await expect
+      .poll(() => page.evaluate(() => (window as unknown as { pillXs: number[] }).pillXs.length))
+      .toBeGreaterThanOrEqual(10);
+    const xs = await page.evaluate(() => (window as unknown as { pillXs: number[] }).pillXs);
+    expect(Math.min(...xs)).toBeLessThan(end.x - 20);
     // The pill sits inside the button's 1px border.
     await expect.poll(async () => Math.abs((await pill.boundingBox())!.x - (end.x + 1))).toBeLessThan(0.5);
     await expect(live(page).locator("ul.grid > li")).toHaveCount(1);
@@ -155,6 +166,56 @@ test.describe("filters, nav and footer", () => {
     await page.mouse.move(box.x + box.width / 2, box.y - 200);
     await expect.poll(() => bars.nth(at).evaluate((el) => el.style.getPropertyValue("--lift"))).toBe("");
   });
+});
+
+test.describe("audit fixes", () => {
+  test.beforeEach(({}, info) => test.skip(info.project.name !== "1440-dark", "1440-dark project only"));
+
+  test("pressing anywhere on an arrangement card opens it, corners included", async ({ page }) => {
+    await page.goto("/music/arrangements");
+    const card = live(page).locator(".hover-card").first();
+    const href = await card.locator(".stretched").getAttribute("href");
+    const box = (await card.boundingBox())!;
+    // Near the top-left corner, away from the link and the player.
+    await page.mouse.move(box.x + 14, box.y + 14);
+    await page.mouse.down();
+    await page.waitForTimeout(120);
+    await page.mouse.up();
+    await expect(page).toHaveURL(new RegExp(`${href}$`));
+  });
+
+  test("the catalog keeps its search, filters and sort in the URL", async ({ page }) => {
+    await page.goto("/music/arrangements");
+    await page.getByLabel("Search").fill("moon");
+    await expect(page).toHaveURL(/[?&]q=moon/);
+    await expect(live(page).getByText("1 Arrangement", { exact: true })).toBeVisible();
+    await page.getByRole("combobox", { name: "Sort" }).selectOption("title");
+    await expect(page).toHaveURL(/[?&]sort=title/);
+
+    await page.goto("/music/arrangements?q=moon&sort=title");
+    await expect(page.getByLabel("Search")).toHaveValue("moon");
+    await expect(page.getByRole("combobox", { name: "Sort" })).toHaveValue("title");
+    await expect(live(page).getByText("1 Arrangement", { exact: true })).toBeVisible();
+  });
+
+  test("the sound pill's meters follow the pulse", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("button", { name: /^Sound/ }).click();
+    const pill = page.locator(".sound-pill");
+    const bar = pill.locator(".sound-meters > i").nth(1);
+    const rest = await style(bar, "transform");
+    await pill.evaluate((el) => el.style.setProperty("--pulse", "1"));
+    await expect.poll(() => style(bar, "transform")).not.toBe(rest);
+  });
+});
+
+test("Calm keeps the channel band a normal section", async ({ page }, info) => {
+  test.skip(info.project.name !== "reduced-motion", "Reduced-motion project only");
+  await page.goto("/");
+  const band = page.locator(".channel-band");
+  expect(await style(band.locator(".channel-band-inner"), "position")).not.toBe("sticky");
+  const h = (await band.boundingBox())!.height;
+  expect(h).toBeLessThan(900 * 1.2);
 });
 
 test("Calm keeps hover color and drops the movement", async ({ page }, info) => {

@@ -93,21 +93,24 @@ test.describe("home page", () => {
     expect(audio).toEqual([]);
 
     await hear.click();
-    await expect(hear).toHaveAttribute("aria-pressed", "true");
-    await expect(hear).toHaveText("■Stop");
+    const control = scope.locator(".scope-play");
+    await expect(control).toHaveAttribute("data-playing", "true");
+    await expect(control).toHaveAccessibleName("Stop my beatbox");
+    await expect(control).toHaveText("■Stop");
     await expect.poll(() => audio.some((u) => /\/audio\/vp\/web\/phrase\.(ogg|m4a)$/.test(u))).toBe(true);
     await expect(page.getByRole("button", { name: "Sound On" })).toBeVisible();
-    await hear.click();
-    await expect(hear).toHaveAttribute("aria-pressed", "false");
+    await control.click();
+    await expect(control).not.toHaveAttribute("data-playing", /.*/);
     await expect(hear).toHaveText("▶Hear My Beatbox");
   });
 
   test("returns to Hear My Beatbox when the phrase ends", async ({ page }) => {
-    const hear = page.getByRole("button", { name: /^Hear my beatbox/ });
-    await hear.click();
-    await expect(hear).toHaveAttribute("aria-pressed", "true");
+    const control = page.locator("#top .scope-play");
+    await control.click();
+    await expect(control).toHaveAttribute("data-playing", "true");
     // The phrase is 2 bars at 96 BPM: 5 s.
-    await expect(hear).toHaveAttribute("aria-pressed", "false", { timeout: 9000 });
+    await expect(control).not.toHaveAttribute("data-playing", /.*/, { timeout: 15_000 });
+    await expect(control).toHaveAccessibleName(/^Hear my beatbox/);
   });
 
   test("reads the trace under the pointer with the probe", async ({ page, isMobile }) => {

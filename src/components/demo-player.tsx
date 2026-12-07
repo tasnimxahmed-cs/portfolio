@@ -144,7 +144,8 @@ export function DemoPlayer({
         <span aria-hidden="true" className="demo-head" />
       </div>
       <div className="flex items-center gap-3.5">
-        <button type="button" aria-pressed={on} aria-label={`${on ? "Pause" : "Play"} the demo snippet of ${title}`} className={button} onClick={toggle}>
+        {/* The name follows the visible state, so no aria-pressed (it would read twice). */}
+        <button type="button" aria-label={`${on ? "Pause" : "Play"} the demo snippet of ${title}`} className={button} onClick={toggle}>
           {on ? <PauseIcon size={panel ? 16 : 14} className={icon} /> : <PlayIcon size={panel ? 16 : 14} className={icon} />}
         </button>
         <span className="label text-muted tabular-nums">

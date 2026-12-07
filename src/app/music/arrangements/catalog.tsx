@@ -1,8 +1,9 @@
 "use client";
 
-import { useDeferredValue, useState } from "react";
+import { useDeferredValue, useSyncExternalStore } from "react";
 
 import { MotionScope, ReflowList } from "@/components/reflow";
+import { readSearch, subscribeSearch, writeParams } from "@/lib/url-state";
 import { cn } from "@/lib/utils";
 
 // Client-side search, filters and sort over the server-rendered cards. Every
@@ -36,11 +37,16 @@ type Sort = "newest" | "title" | "price";
 const toggle = <T,>(set: T[], value: T) => (set.includes(value) ? set.filter((v) => v !== value) : [...set, value]);
 
 export function Catalog({ items }: { items: CatalogItem[] }) {
-  const [query, setQuery] = useState("");
-  const [voicings, setVoicings] = useState<string[]>([]);
-  const [levels, setLevels] = useState<string[]>([]);
-  const [features, setFeatures] = useState<Feature[]>([]);
-  const [sort, setSort] = useState<Sort>("newest");
+  // Search, filters and sort live in the URL (?q=…&difficulty=…&features=…&sort=…).
+  const search = useSyncExternalStore(subscribeSearch, readSearch, () => "");
+  const params = new URLSearchParams(search);
+  const list = (key: string) => params.get(key)?.split(",").filter(Boolean) ?? [];
+  const query = params.get("q") ?? "";
+  const voicings = list("voicing");
+  const levels = list("difficulty").filter((d) => DIFFICULTIES.includes(d));
+  const features = list("features").filter((f): f is Feature => FEATURES.some((x) => x.id === f));
+  const sortParam = params.get("sort");
+  const sort: Sort = sortParam === "title" || sortParam === "price" ? sortParam : "newest";
   const q = useDeferredValue(query.trim().toLowerCase());
 
   // Voicing only appears once the catalog has more than one (docs/content.md).
@@ -65,12 +71,7 @@ export function Catalog({ items }: { items: CatalogItem[] }) {
     );
 
   const filtered = Boolean(q || voicings.length || levels.length || features.length);
-  const reset = () => {
-    setQuery("");
-    setVoicings([]);
-    setLevels([]);
-    setFeatures([]);
-  };
+  const reset = () => writeParams({ q: undefined, voicing: undefined, difficulty: undefined, features: undefined });
 
   return (
     <MotionScope>
@@ -84,7 +85,7 @@ export function Catalog({ items }: { items: CatalogItem[] }) {
             id="catalog-search"
             type="search"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => writeParams({ q: e.target.value })}
             placeholder="Song or artist…"
             autoComplete="off"
             className="min-h-12 rounded-[12px] border border-border-strong bg-surface px-3.5 text-[16px] text-text placeholder:text-muted"
@@ -95,20 +96,20 @@ export function Catalog({ items }: { items: CatalogItem[] }) {
             legend="Voicing"
             options={allVoicings.map((v) => ({ id: v, label: v, count: items.filter((i) => i.voicing === v).length }))}
             checked={voicings}
-            onToggle={(v) => setVoicings((s) => toggle(s, v))}
+            onToggle={(v) => writeParams({ voicing: toggle(voicings, v) })}
           />
         ) : null}
         <Checks
           legend="Difficulty"
           options={DIFFICULTIES.map((d) => ({ id: d, label: d, count: items.filter((i) => i.difficulty === d).length }))}
           checked={levels}
-          onToggle={(v) => setLevels((s) => toggle(s, v))}
+          onToggle={(v) => writeParams({ difficulty: toggle(levels, v) })}
         />
         <Checks
           legend="Features"
           options={FEATURES.map((f) => ({ ...f, count: items.filter((i) => i[f.id]).length }))}
           checked={features}
-          onToggle={(v) => setFeatures((s) => toggle(s, v as Feature))}
+          onToggle={(v) => writeParams({ features: toggle(features, v as Feature) })}
         />
       </aside>
 
@@ -121,7 +122,7 @@ export function Catalog({ items }: { items: CatalogItem[] }) {
             Sort
             <select
               value={sort}
-              onChange={(e) => setSort(e.target.value as Sort)}
+              onChange={(e) => writeParams({ sort: e.target.value === "newest" ? undefined : e.target.value })}
               className="min-h-11 rounded-[10px] border border-border-strong bg-surface px-3 font-sans text-small tracking-normal text-text normal-case"
             >
               <option value="newest">Newest</option>

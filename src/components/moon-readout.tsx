@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, useSyncExternalStore } from "react";
+import { useEffect, useId, useState, useSyncExternalStore } from "react";
 
 import { litPath, moonPhase, moonTooltip } from "@/lib/moon";
 
@@ -20,15 +20,31 @@ export function MoonReadout() {
   const moon = hour === null ? null : moonPhase(new Date(hour * HOUR_MS));
   const tipId = useId();
   const [dismissed, setDismissed] = useState(false);
+  const [hovered, setHovered] = useState(false);
+
+  // WCAG 1.4.13: Escape dismisses the tooltip for pointer users too, without
+  // moving the pointer or focus.
+  useEffect(() => {
+    if (!hovered) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setDismissed(true);
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [hovered]);
 
   return (
     <div
       tabIndex={0}
+      role="group"
+      aria-label="Tonight's Moon"
       aria-describedby={moon ? tipId : undefined}
       data-dismissed={dismissed || undefined}
       onKeyDown={(e) => e.key === "Escape" && setDismissed(true)}
       onBlur={() => setDismissed(false)}
-      onPointerLeave={() => setDismissed(false)}
+      onPointerEnter={() => setHovered(true)}
+      onPointerLeave={() => {
+        setHovered(false);
+        setDismissed(false);
+      }}
       className="moon relative flex items-center gap-3.5 rounded-[10px]"
     >
       {moon && (

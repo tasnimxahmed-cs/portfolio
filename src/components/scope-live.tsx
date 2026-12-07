@@ -13,6 +13,9 @@ const warmAudio = () => void import("@/lib/audio");
 
 const DRIFT_MS = 4000; // matches .scope-drift in globals.css
 const FINE_POINTER = "(hover: hover) and (pointer: fine)";
+let fineQuery: MediaQueryList | undefined;
+/** One MediaQueryList for the page, read on every pointer move. */
+const finePointer = () => (fineQuery ??= matchMedia(FINE_POINTER)).matches;
 
 /**
  * The interactive layer of the hero scope (DESIGN.md §9.3): one "Hear My
@@ -110,7 +113,7 @@ export function ScopeLive({
   }
 
   function onPointerMove(e: React.PointerEvent<HTMLDivElement>) {
-    if (e.pointerType === "touch" || !matchMedia(FINE_POINTER).matches) return;
+    if (e.pointerType === "touch" || !finePointer()) return;
     const root = e.currentTarget;
     if (!probe.current) {
       const rect = root.getBoundingClientRect();
@@ -147,11 +150,13 @@ export function ScopeLive({
       </div>
 
       <div className="wrap absolute inset-x-0 bottom-3.5 flex items-center justify-end gap-3">
-        <span className="label hidden text-muted md:inline">2 Bars · {LOOP_BPM} BPM</span>
+        <span className="label hidden text-muted md:inline">2 Bars · {LOOP_BPM}&nbsp;BPM</span>
+        {/* The accessible name follows the visible label (WCAG 2.5.3), so no
+            aria-pressed: a swapped label plus a pressed state reads twice. */}
         <button
           type="button"
-          aria-pressed={playing}
-          aria-label="Hear my beatbox: a 2-bar phrase made from my own samples"
+          data-playing={playing || undefined}
+          aria-label={playing ? "Stop my beatbox" : "Hear my beatbox: a 2-bar phrase made from my own samples"}
           onPointerEnter={warmAudio}
           onFocus={warmAudio}
           onClick={() => void toggle()}

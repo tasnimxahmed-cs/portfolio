@@ -30,7 +30,7 @@ function ProjectRow({ project, index }: { project: Project; index: number }) {
       />
       <p
         aria-hidden="true"
-        className="project-num card-num flex-[0_0_96px] font-display text-[64px] leading-none font-bold text-transparent [-webkit-text-stroke:1.5px_var(--color-ch1)]"
+        className="project-num card-num flex-[0_0_96px] font-display text-[64px] leading-none font-bold text-transparent [-webkit-text-stroke:1.5px_var(--card-ch)]"
       >
         {String(index + 1).padStart(2, "0")}
       </p>

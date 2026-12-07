@@ -108,9 +108,9 @@ export function ScopeHero() {
         </div>
         <div className="wrap label pointer-events-none absolute inset-x-0 top-4 flex justify-between gap-3 text-muted">
           <span>
-            <span className="text-ch1">●</span> Signal · My Voice
+            <span aria-hidden="true" className="text-ch1">●</span> Signal · My Voice
           </span>
-          <span>{phrase.sampleRate / 1000} kHz</span>
+          <span>{phrase.sampleRate / 1000}&nbsp;kHz</span>
         </div>
       </ScopeLive>
 
@@ -128,7 +128,9 @@ export function ScopeHero() {
         <ul className="flex flex-wrap justify-center gap-2" aria-label="Quick Facts">
           <li className="chip">{site.pronouns}</li>
           <li className="chip">{site.educationChip}</li>
-          <li className="chip text-ch1">● {site.statusChip}</li>
+          <li className="chip text-ch1">
+            <span aria-hidden="true">●</span> {site.statusChip}
+          </li>
         </ul>
         <div className="mt-2 flex flex-wrap justify-center gap-3">
           <a href="#work" className={buttonVariants()}>
