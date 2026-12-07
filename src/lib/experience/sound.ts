@@ -32,7 +32,7 @@ function mountPulse() {
   const reset = () => {
     setPulse("0");
     delete root.dataset.pulsing;
-    for (const bar of bars) bar.style.transform = bar.dataset.level ? `scaleY(${bar.dataset.level})` : "";
+    for (const bar of bars) bar.style.transform = "";
     level = 0;
   };
 

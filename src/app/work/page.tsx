@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 
 import { type Project, projects } from "#content";
 import { PageTransition, SharedTitle } from "@/components/page-transition";
+import { SignatureWave } from "@/components/signature-wave";
 import { SmartLink } from "@/components/smart-link";
 import { cn } from "@/lib/utils";
 import { projectTitleName } from "@/lib/shared-names";
-import { signature } from "@/lib/waves";
 
 import { WorkBrowser } from "./work-filters";
 
@@ -27,18 +27,19 @@ function Card({ project, index }: { project: Project; index: number }) {
     <article
       id={project.slug}
       aria-labelledby={`${project.slug}-title`}
-      className="work-card flex w-full scroll-mt-6 flex-col overflow-hidden rounded-card border bg-surface"
+      data-ch={work.channel}
+      className="work-card hover-card flex w-full scroll-mt-6 flex-col overflow-hidden rounded-card border bg-surface"
     >
-      <div className="theme-dark relative h-[120px] border-b bg-scope">
-        <svg viewBox="0 0 520 120" preserveAspectRatio="none" className="card-wave block h-[120px] w-full" aria-hidden="true">
-          <path
-            d={signature(work.signature.kind, work.signature.seed)}
-            pathLength={1}
-            fill="none"
-            strokeWidth="1.75"
-            className={cn("opacity-90", amber ? "stroke-ch2" : "stroke-ch1")}
-          />
-        </svg>
+      <span aria-hidden="true" className="card-spot" />
+      <div className="theme-dark relative h-[120px] overflow-hidden border-b bg-scope">
+        <SignatureWave
+          kind={work.signature.kind}
+          seed={work.signature.seed}
+          amber={amber}
+          strokeWidth={1.75}
+          className="card-wave absolute inset-0"
+          pathClassName="opacity-90"
+        />
         <span
           aria-hidden="true"
           className={cn(
@@ -65,8 +66,12 @@ function Card({ project, index }: { project: Project; index: number }) {
           ))}
         </ul>
         <div className="mt-auto flex flex-wrap gap-x-5 text-small">
-          {project.links.map((link) => (
-            <SmartLink key={link.href} href={link.href} className={link.href.startsWith("/") ? "font-semibold" : undefined}>
+          {project.links.map((link, i) => (
+            <SmartLink
+              key={link.href}
+              href={link.href}
+              className={cn(link.href.startsWith("/") && "font-semibold", i === 0 ? "stretched" : "above")}
+            >
               {link.label}
             </SmartLink>
           ))}

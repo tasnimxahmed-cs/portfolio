@@ -36,7 +36,7 @@ export function Music() {
             key={i}
             data-level={bar.level}
             className={cn("h-full flex-1 origin-bottom rounded-t-[2px]", bar.lit ? "bg-ch2" : "bg-ch2-dim")}
-            style={{ transform: `scaleY(${bar.level})`, "--i": i } as React.CSSProperties}
+            style={{ "--level": bar.level, "--i": i } as React.CSSProperties}
           />
         ))}
       </div>
@@ -61,7 +61,7 @@ export function Music() {
           <span className="label text-muted">{site.music.catalogLabel}</span>
         </div>
 
-        <div className="card flex-[1_1_420px]">
+        <div className="card release-card flex-[1_1_420px]">
           <h3 className="label font-mono text-ch2">Latest Release</h3>
           <div>
             <p className="font-display text-[22px] leading-tight font-medium">{latest.title}</p>

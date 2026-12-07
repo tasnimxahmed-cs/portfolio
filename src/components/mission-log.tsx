@@ -20,7 +20,7 @@ export function MissionLog() {
                 role.current ? "before:bg-ch1" : "before:bg-border-strong",
               )}
             >
-              <p className={cn("label", role.current ? "text-ch1" : "text-muted")}>
+              <p className={cn("label log-date", role.current ? "text-ch1" : "text-muted")}>
                 {role.dates}
                 {role.current && <span className="sr-only"> (current role)</span>}
               </p>

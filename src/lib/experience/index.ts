@@ -18,6 +18,10 @@ export function mountExperience({ calm }: { calm: boolean }): Teardown {
     if (has("[data-countup]")) load(import("./countup"));
     if (has("[data-spectrum]")) load(import("./rise"));
     if (has(".backdrop")) load(import("./backdrop"));
+    if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+      if (has(".card-spot")) load(import("./spotlight"));
+      if (has("[data-spectrum]")) load(import("./eq"));
+    }
   }
 
   return () => {

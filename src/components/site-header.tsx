@@ -13,7 +13,7 @@ export function SiteHeader() {
       <div className="wrap flex flex-wrap items-center justify-between gap-3 py-5">
         <Link
           href="/"
-          className="flex min-h-11 items-center gap-2.5 no-underline font-display text-[17px] font-semibold text-text hover:text-text"
+          className="logo-link flex min-h-11 items-center gap-2.5 no-underline font-display text-[17px] font-semibold text-text hover:text-text"
         >
           <LogoMark className="logo-mark text-ch1" />
           <span translate="no">{site.name}</span>

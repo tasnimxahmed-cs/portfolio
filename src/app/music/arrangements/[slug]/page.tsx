@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { arrangementsPage as page, site } from "#content";
 import { PageTransition, SharedTitle } from "@/components/page-transition";
 import { arrangementTitleName } from "@/lib/shared-names";
+import { DemoPlayer } from "@/components/demo-player";
 import { Fact, isTodo, Todo } from "@/components/todo";
 import { demoWave, findArrangement, sortedArrangements, voicingLabel, voicingOf } from "@/lib/arrangements";
 import { cn } from "@/lib/utils";
@@ -111,26 +112,20 @@ export default async function ArrangementPage({ params }: PageProps<"/music/arra
                 <span>
                   <span className="text-ch2">● CH2</span> Demo Snippet
                 </span>
-                <span>0:00 / 0:30</span>
+                {isTodo(a.preview) && <span>0:00 / 0:30</span>}
               </div>
-              <svg viewBox="0 0 600 70" preserveAspectRatio="none" className="block h-[70px] w-full" aria-hidden="true">
-                <path d={demoWave(a.order, 600, 70)} fill="none" strokeWidth="1.6" className="stroke-ch2-dim" />
-              </svg>
-              <div className="flex items-center gap-3.5">
-                <button
-                  type="button"
-                  disabled
-                  aria-label="Play demo snippet (coming soon)"
-                  className="grid size-[52px] flex-none place-items-center rounded-full bg-ch2 opacity-50"
-                >
-                  <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-                    <path d="M4 2l10 6-10 6z" className="fill-on-ch2" />
-                  </svg>
-                </button>
-                <p className="text-small text-text-2">
-                  <Fact value={a.preview} missing="demo snippet" />
-                </p>
-              </div>
+              {isTodo(a.preview) && (
+                <svg viewBox="0 0 600 70" preserveAspectRatio="none" className="block h-[70px] w-full" aria-hidden="true">
+                  <path d={demoWave(a.order, 600, 70)} fill="none" strokeWidth="1.6" className="stroke-ch2-dim" />
+                </svg>
+              )}
+              <DemoPlayer
+                title={a.title}
+                src={isTodo(a.preview) ? undefined : a.preview}
+                wave={{ d: demoWave(a.order, 600, 70), width: 600, height: 70 }}
+                size="panel"
+                todo={<Fact value={a.preview} missing="demo snippet" />}
+              />
             </div>
           </div>
 

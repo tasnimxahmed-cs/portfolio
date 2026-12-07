@@ -18,14 +18,14 @@ export function SmartLink({
     return (
       <Link href={href} className={cls}>
         {children}
-        <span aria-hidden="true">→</span>
+        <span aria-hidden="true" className="link-arrow">→</span>
       </Link>
     );
   }
   return (
     <a href={href} className={cls}>
       {children}
-      <span aria-hidden="true">{external ? "↗" : "→"}</span>
+      <span aria-hidden="true" className="link-arrow">{external ? "↗" : "→"}</span>
     </a>
   );
 }

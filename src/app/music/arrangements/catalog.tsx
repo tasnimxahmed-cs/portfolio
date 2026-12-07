@@ -2,6 +2,7 @@
 
 import { useDeferredValue, useState } from "react";
 
+import { MotionScope, ReflowList } from "@/components/reflow";
 import { cn } from "@/lib/utils";
 
 // Client-side search, filters and sort over the server-rendered cards. Every
@@ -72,6 +73,7 @@ export function Catalog({ items }: { items: CatalogItem[] }) {
   };
 
   return (
+    <MotionScope>
     <section aria-label="Catalog" className="wrap flex flex-wrap items-start gap-8 pb-[72px] md:pb-[88px]">
       <aside aria-label="Filters" className="flex min-w-0 flex-[1_1_220px] flex-col gap-7">
         <div className="flex flex-col gap-2">
@@ -129,11 +131,7 @@ export function Catalog({ items }: { items: CatalogItem[] }) {
           </label>
         </div>
         {shown.length ? (
-          <ul className="flex flex-col gap-5">
-            {shown.map((i) => (
-              <li key={i.slug}>{i.node}</li>
-            ))}
-          </ul>
+          <ReflowList items={shown.map((i) => ({ id: i.slug, node: i.node }))} className="relative flex flex-col gap-5" />
         ) : (
           <div className="card items-start">
             <p className="text-text-2">No arrangements match these filters.</p>
@@ -146,6 +144,7 @@ export function Catalog({ items }: { items: CatalogItem[] }) {
         )}
       </div>
     </section>
+    </MotionScope>
   );
 }
 

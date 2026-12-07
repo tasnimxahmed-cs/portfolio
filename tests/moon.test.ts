@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { litPath, moonPhase } from "@/lib/moon";
+import { daysUntilFull, litPath, moonPhase, moonTooltip } from "@/lib/moon";
 
 describe("moonPhase", () => {
   it("finds the 8 April 2024 eclipse new moon", () => {
@@ -39,5 +39,28 @@ describe("litPath", () => {
 
   it("bulges the terminator outward for gibbous phases", () => {
     expect(litPath({ illumination: 0.75, waxing: true })).toBe("M32 6 A26 26 0 0 1 32 58 A13 26 0 0 1 32 6 Z");
+  });
+});
+
+describe("daysUntilFull", () => {
+  it("counts from the 8 April 2024 new moon to the 23 April full moon", () => {
+    expect(daysUntilFull(moonPhase(new Date(Date.UTC(2024, 3, 8, 18, 21))))).toBe(15);
+  });
+  it("reads 0 on the night of a full moon", () => {
+    expect(daysUntilFull(moonPhase(new Date(Date.UTC(2024, 3, 23, 23, 49))))).toBe(0);
+  });
+  it("wraps to the next cycle just after a full moon", () => {
+    expect(daysUntilFull(moonPhase(new Date(Date.UTC(2024, 3, 25, 12))))).toBe(28);
+  });
+});
+
+describe("moonTooltip", () => {
+  it("formats name, percent lit and days to full", () => {
+    const m = moonPhase(new Date(Date.UTC(2024, 3, 12)));
+    expect(moonTooltip(m)).toMatch(/^Waxing Crescent · \d+% Lit · Full Moon in \d+ Days$/);
+  });
+  it("says tonight on a full moon and uses Day for one", () => {
+    expect(moonTooltip(moonPhase(new Date(Date.UTC(2024, 3, 23, 23, 49))))).toMatch(/Full Moon Tonight$/);
+    expect(moonTooltip(moonPhase(new Date(Date.UTC(2024, 3, 22, 23, 49))))).toMatch(/Full Moon in 1 Day$/);
   });
 });

@@ -2,6 +2,7 @@ import { cacheLife } from "next/cache";
 import Link from "next/link";
 
 import { site } from "#content";
+import { CopyEmail } from "@/components/copy-email";
 import { MoonReadout } from "@/components/moon-readout";
 import { MotionToggle } from "@/components/motion-toggle";
 
@@ -27,9 +28,7 @@ export function SiteFooter() {
       <div className="wrap flex flex-wrap items-center justify-between gap-8 pt-12 pb-10">
         <div className="flex min-w-0 flex-col gap-2.5">
           <p className="font-display text-[28px] leading-tight font-semibold tracking-[-0.02em]">{site.contact.heading}</p>
-          <a href={`mailto:${site.email}`} className={`${rowLink} self-start text-[20px] break-all`}>
-            {site.email}
-          </a>
+          <CopyEmail email={site.email} className="self-start" />
           <ul className="flex flex-wrap gap-x-5 gap-y-1 text-small">
             <li>
               <Link href={site.contact.messageHref} className={rowLink}>

@@ -3,10 +3,10 @@ import Link from "next/link";
 import { projects, type Project } from "#content";
 import { SharedTitle } from "@/components/page-transition";
 import { SectionHeader } from "@/components/section-header";
+import { SignatureWave } from "@/components/signature-wave";
 import { SmartLink } from "@/components/smart-link";
 import { cn } from "@/lib/utils";
 import { projectTitleName } from "@/lib/shared-names";
-import { signature } from "@/lib/waves";
 
 const featured = projects.filter((p) => p.kind === "featured").sort((a, b) => a.order - b.order);
 const also = projects.filter((p) => p.kind === "also").sort((a, b) => a.order - b.order);
@@ -15,19 +15,19 @@ function ProjectRow({ project, index }: { project: Project; index: number }) {
   const lead = index === 0;
   return (
     <article
-      className={cn("project-row group relative isolate flex flex-wrap gap-x-10 gap-y-6 border-t py-10", index === 0 && "handoff-rule")}
+      data-ch={project.work.channel}
+      className={cn("project-row hover-card flex flex-wrap gap-x-10 gap-y-6 border-t py-10", index === 0 && "handoff-rule")}
       aria-labelledby={`project-${project.slug}`}
     >
-      {/* Faint waveform signature that sweeps in behind the row on hover/focus (DESIGN.md §9.5). */}
-      <svg aria-hidden="true" viewBox="0 0 520 120" preserveAspectRatio="none" className="project-sig absolute inset-x-0 top-1/2 -z-10 h-[120px] w-full -translate-y-1/2">
-        <path
-          d={signature(project.work.signature.kind, project.work.signature.seed)}
-          fill="none"
-          strokeWidth="1.5"
-          vectorEffect="non-scaling-stroke"
-          className={project.work.channel === "ch2" ? "stroke-ch2" : "stroke-ch1"}
-        />
-      </svg>
+      <span aria-hidden="true" className="card-spot" />
+      {/* Faint waveform signature that sweeps in behind the row on hover/focus and drifts (DESIGN.md §9.8). */}
+      <SignatureWave
+        kind={project.work.signature.kind}
+        seed={project.work.signature.seed}
+        amber={project.work.channel === "ch2"}
+        strokeWidth={1.5}
+        className="project-sig absolute inset-x-0 top-1/2 -z-10 h-[120px] -translate-y-1/2"
+      />
       <p
         aria-hidden="true"
         className="project-num card-num flex-[0_0_96px] font-display text-[64px] leading-none font-bold text-transparent [-webkit-text-stroke:1.5px_var(--color-ch1)]"
@@ -50,8 +50,8 @@ function ProjectRow({ project, index }: { project: Project; index: number }) {
           ))}
         </ul>
         <div className="flex flex-wrap gap-x-6 text-small">
-          {project.links.map((link) => (
-            <SmartLink key={link.href} href={link.href}>
+          {project.links.map((link, i) => (
+            <SmartLink key={link.href} href={link.href} className={i === 0 ? "stretched" : "above"}>
               {link.label}
             </SmartLink>
           ))}

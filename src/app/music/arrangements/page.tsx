@@ -4,6 +4,7 @@ import Link from "next/link";
 import { type Arrangement, arrangementsPage as page } from "#content";
 import { PageTransition, SharedTitle } from "@/components/page-transition";
 import { arrangementTitleName } from "@/lib/shared-names";
+import { DemoPlayer } from "@/components/demo-player";
 import { Fact, isTodo, Todo } from "@/components/todo";
 import { buttonVariants } from "@/components/ui/button";
 import { coverBars, demoWave, sortedArrangements, voicingLabel } from "@/lib/arrangements";
@@ -23,7 +24,12 @@ const flag = (value: boolean | string) => value === true;
 function Card({ a }: { a: Arrangement }) {
   const voicing = voicingLabel(a);
   return (
-    <article aria-labelledby={`${a.slug}-title`} className="card flex-row flex-wrap items-center gap-x-7 gap-y-5 p-6">
+    <article
+      aria-labelledby={`${a.slug}-title`}
+      data-ch="ch2"
+      className="card hover-card flex-row flex-wrap items-center gap-x-7 gap-y-5 p-6"
+    >
+      <span aria-hidden="true" className="card-spot" />
       <div aria-hidden="true" className="theme-dark flex h-[120px] flex-[0_0_120px] items-end gap-[3px] rounded-[14px] border bg-scope p-3.5">
         {coverBars(a.order).map((h, i) => (
           <div key={i} className="flex-1 rounded-[2px] bg-ch2 opacity-85" style={{ height: h }} />
@@ -52,28 +58,18 @@ function Card({ a }: { a: Arrangement }) {
             </li>
           ))}
         </ul>
-        <div className="mt-1 flex items-center gap-3">
-          <button
-            type="button"
-            disabled
-            aria-label={`Play the demo snippet of ${a.title} (coming soon)`}
-            className="grid size-11 flex-none place-items-center rounded-full border border-ch2 opacity-50"
-          >
-            <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
-              <path d="M4 2l10 6-10 6z" className="fill-ch2" />
-            </svg>
-          </button>
-          <svg viewBox="0 0 300 36" preserveAspectRatio="none" className="h-9 min-w-[120px] flex-1" aria-hidden="true">
-            <path d={demoWave(a.order)} fill="none" strokeWidth="1.5" className="stroke-ch2-dim" />
-          </svg>
-          <span className="text-small">
-            <Todo>demo snippet</Todo>
-          </span>
-        </div>
+        <DemoPlayer
+          title={a.title}
+          src={isTodo(a.preview) ? undefined : a.preview}
+          wave={{ d: demoWave(a.order), width: 300, height: 36 }}
+          size="card"
+          todo={<Todo>demo snippet</Todo>}
+          className="above mt-1"
+        />
       </div>
       <div className="flex flex-[0_1_200px] flex-col items-stretch gap-2.5 max-sm:flex-[1_1_100%]">
-        <Link href={`/music/arrangements/${a.slug}`} className={buttonVariants({ variant: "ch2" })}>
-          View Arrangement <span aria-hidden="true">→</span>
+        <Link href={`/music/arrangements/${a.slug}`} className={buttonVariants({ variant: "ch2" }, "stretched")}>
+          View Arrangement <span aria-hidden="true" className="link-arrow">→</span>
         </Link>
       </div>
     </article>

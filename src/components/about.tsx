@@ -1,12 +1,11 @@
-import Image from "next/image";
-
 import { about, site } from "#content";
+import { FadeImage } from "@/components/fade-image";
 import { cn } from "@/lib/utils";
 
 export function About() {
   return (
     <section id="about" aria-labelledby="about-title" className="wrap section-y flex flex-wrap items-center gap-12">
-      <Image
+      <FadeImage
         src={site.headshot.src}
         alt={site.headshot.alt}
         width={800}
