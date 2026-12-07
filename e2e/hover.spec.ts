@@ -198,7 +198,8 @@ test.describe("audit fixes", () => {
   test("the sound pill's meters follow the pulse", async ({ page }) => {
     await page.goto("/");
     await page.getByRole("button", { name: /^Sound/ }).click();
-    const pill = page.locator(".sound-pill");
+    // The header's pill (the Menu sheet holds a second one for phones).
+    const pill = page.locator(".sound-pill").first();
     const bar = pill.locator(".sound-meters > i").nth(1);
     const rest = await style(bar, "transform");
     await pill.evaluate((el) => el.style.setProperty("--pulse", "1"));
